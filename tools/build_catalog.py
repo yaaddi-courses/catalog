@@ -195,7 +195,7 @@ def build_catalog_entry(
     }
     for key in (
         "id", "image", "version", "tags", "language",
-        "titleTranslations", "descriptionTranslations",
+        "titleTranslations", "descriptionTranslations", "yaaddiFile",
     ):
         if key in meta:
             entry[key] = meta[key]

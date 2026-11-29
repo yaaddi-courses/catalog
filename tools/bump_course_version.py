@@ -56,7 +56,7 @@ def changed_paths(course: Path, base: str) -> list[str]:
     """Paths under the course folder that differ from `base` (committed or not, new files too), content only."""
     out = git(course, "diff", "--name-only", "--relative", base, "--", ".")
     out += git(course, "ls-files", "--others", "--exclude-standard", "--", ".")
-    return sorted({p for p in out.splitlines() if p not in NOT_CONTENT and not p.endswith(".zip")})
+    return sorted({p for p in out.splitlines() if p not in NOT_CONTENT and not p.endswith((".zip", ".yaaddi"))})
 
 
 def base_text(course: Path, base: str, rel: str) -> str | None:

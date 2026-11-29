@@ -136,6 +136,12 @@ def build_course_data(course_dir: Path) -> dict:
         # architecture; `ensure_course_ids.py`/the catalog build never
         # rename a course's folder after publishing, so this is stable).
         "repo_url": f"https://github.com/{COURSES_ORG}/{slug}",
+        "yaaddi_file": meta.get("yaaddiFile", ""),
+        "yaaddi_url": (
+            f"https://raw.githubusercontent.com/{COURSES_ORG}/{slug}/main/{quote(meta['yaaddiFile'])}"
+            if meta.get("yaaddiFile")
+            else ""
+        ),
         "id": meta.get("id", slug),
         "language": meta.get("language", ""),
         "title": meta["title"],
@@ -485,6 +491,7 @@ def render_course_page(course: dict, out_dir: Path) -> None:
       <p class="course-desc-large"{text_attrs(course["description"], lang)}>{esc(course["description"])}</p>
       <div class="tag-row">{render_tag_chips(course["tags"])}</div>
       <p class="app-cta">{PLAY_LINK}
+        {f'<a class="play-btn" href="yaaddi://open?url={esc(quote(course["yaaddi_url"], safe=""))}" rel="noopener">Open in Yaaddi</a> ' if course.get("yaaddi_url") else ""}{f'<a class="play-btn" href="{esc(course["yaaddi_url"])}" download>Download .yaaddi</a> ' if course.get("yaaddi_url") else ""}
         <span>Free. Install the app, then add this course from its Course Library.</span></p>
       <p class="course-repo-link"><a href="{esc(course["repo_url"])}" target="_blank" rel="noopener">
         View this course's repo on GitHub &rarr;</a> — star it, open an issue, or suggest a fix.</p>
