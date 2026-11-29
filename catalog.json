@@ -14,6 +14,7 @@
       "prompting",
       "beginner"
     ],
+    "yaaddiFile": "ai-at-work.yaaddi",
     "deckCount": 25,
     "updated": "2026-11-14"
   },
@@ -34,6 +35,7 @@
       "llm",
       "intermediate"
     ],
+    "yaaddiFile": "ai-model-optimization.yaaddi",
     "deckCount": 32,
     "updated": "2026-11-15"
   },
@@ -53,6 +55,7 @@
       "threading",
       "intermediate"
     ],
+    "yaaddiFile": "concurrency-in-python.yaaddi",
     "deckCount": 85,
     "updated": "2026-11-15"
   },
@@ -71,6 +74,7 @@
       "risk-management",
       "beginner"
     ],
+    "yaaddiFile": "day-trading-plan.yaaddi",
     "deckCount": 29,
     "updated": "2026-11-14"
   },
@@ -89,6 +93,7 @@
       "infrastructure",
       "beginner"
     ],
+    "yaaddiFile": "docker-and-containers.yaaddi",
     "deckCount": 45,
     "updated": "2026-11-24"
   },
@@ -107,6 +112,7 @@
       "productivity",
       "beginner"
     ],
+    "yaaddiFile": "effective-vibecoding.yaaddi",
     "deckCount": 28,
     "updated": "2026-11-12"
   },
@@ -125,6 +131,7 @@
       "communication",
       "beginner"
     ],
+    "yaaddiFile": "emotional-intelligence.yaaddi",
     "deckCount": 41,
     "updated": "2026-11-13"
   },
@@ -150,6 +157,7 @@
     "descriptionTranslations": {
       "fa": "انگلیسی کاربردی و واقعی برای فارسی‌زبان‌هایی که می‌خواهند سفر کنند و در موقعیت‌های روزمره از پس خودشان بربیایند — سلام و احوال‌پرسی، فرودگاه، هتل، غذا، خرید، گپ زدن، و حل مشکلات. بدون تمرین‌های خشک گرامری، بدون آماده شدن برای امتحان، فقط عبارت‌هایی که واقعاً به کارت می‌آیند."
     },
+    "yaaddiFile": "english-for-farsi-speakers.yaaddi",
     "deckCount": 26,
     "updated": "2026-11-24"
   },
@@ -168,6 +176,7 @@
       "writing",
       "everyday"
     ],
+    "yaaddiFile": "fix-common-english-mistakes.yaaddi",
     "deckCount": 20,
     "updated": "2026-11-24"
   },
@@ -186,6 +195,7 @@
       "programming",
       "beginner"
     ],
+    "yaaddiFile": "git.yaaddi",
     "deckCount": 40,
     "updated": "2026-11-14"
   },
@@ -205,6 +215,7 @@
       "deployment",
       "intermediate"
     ],
+    "yaaddiFile": "harness.yaaddi",
     "deckCount": 35,
     "updated": "2026-11-14"
   },
@@ -225,6 +236,7 @@
       "soft-skills",
       "beginner"
     ],
+    "yaaddiFile": "job-interview-skills.yaaddi",
     "deckCount": 16,
     "updated": "2026-11-24"
   },
@@ -243,6 +255,7 @@
       "infrastructure",
       "beginner"
     ],
+    "yaaddiFile": "kubernetes-fundamentals.yaaddi",
     "deckCount": 42,
     "updated": "2026-11-14"
   },
@@ -261,6 +274,7 @@
       "software-engineering",
       "beginner"
     ],
+    "yaaddiFile": "managing-software-projects.yaaddi",
     "deckCount": 36,
     "updated": "2026-11-12"
   },
@@ -280,6 +294,7 @@
       "data-science",
       "intermediate"
     ],
+    "yaaddiFile": "mlops.yaaddi",
     "deckCount": 25,
     "updated": "2026-11-24"
   },
@@ -301,6 +316,7 @@
       "test-prep",
       "beginner"
     ],
+    "yaaddiFile": "ontario-g1-drivers-licence.yaaddi",
     "deckCount": 20,
     "updated": "2026-11-24"
   },
@@ -320,6 +336,7 @@
       "monitoring",
       "intermediate"
     ],
+    "yaaddiFile": "opentelemetry.yaaddi",
     "deckCount": 39,
     "updated": "2026-11-14"
   },
@@ -337,6 +354,7 @@
       "programming",
       "beginner"
     ],
+    "yaaddiFile": "python-basics.yaaddi",
     "deckCount": 25,
     "updated": "2026-11-19"
   },
@@ -356,6 +374,7 @@
       "life-skills",
       "beginner"
     ],
+    "yaaddiFile": "scam-fraud-recognition.yaaddi",
     "deckCount": 27,
     "updated": "2026-11-12"
   },
@@ -382,6 +401,7 @@
     "descriptionTranslations": {
       "en": "Native Farsi content covering Iran-specific fraud patterns: fake Sana/subsidy SMS, card-to-card fraud, messenger account takeover, Telegram investment scams, and AI voice cloning."
     },
+    "yaaddiFile": "scam-tashkhis-farsi.yaaddi",
     "deckCount": 23,
     "updated": "2026-11-24"
   },
@@ -400,6 +420,7 @@
       "process",
       "beginner"
     ],
+    "yaaddiFile": "sdlc.yaaddi",
     "deckCount": 35,
     "updated": "2026-11-16"
   },
@@ -420,6 +441,7 @@
       "productivity",
       "career"
     ],
+    "yaaddiFile": "soft-skills-at-work.yaaddi",
     "deckCount": 20,
     "updated": "2026-11-24"
   },
@@ -438,6 +460,7 @@
       "engineering",
       "intermediate"
     ],
+    "yaaddiFile": "software-architecture.yaaddi",
     "deckCount": 41,
     "updated": "2026-11-14"
   },
@@ -456,6 +479,7 @@
       "quality",
       "beginner"
     ],
+    "yaaddiFile": "testing-in-software-engineering.yaaddi",
     "deckCount": 33,
     "updated": "2026-11-14"
   },
@@ -475,6 +499,7 @@
       "qa",
       "intermediate"
     ],
+    "yaaddiFile": "testing-with-pytest.yaaddi",
     "deckCount": 24,
     "updated": "2026-11-19"
   },
@@ -495,6 +520,7 @@
       "history",
       "government"
     ],
+    "yaaddiFile": "us-citizenship-civics-test.yaaddi",
     "deckCount": 16,
     "updated": "2026-11-24"
   },
@@ -515,6 +541,7 @@
       "maps",
       "general-knowledge"
     ],
+    "yaaddiFile": "world-geography.yaaddi",
     "deckCount": 23,
     "updated": "2026-11-24"
   }
