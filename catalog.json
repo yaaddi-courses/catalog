@@ -26,7 +26,7 @@
     "file": "ai-model-optimization.zip",
     "id": "e87e69818348",
     "image": "cover.png",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "tags": [
       "ai",
       "machine-learning",
@@ -37,7 +37,7 @@
     ],
     "yaaddiFile": "ai-model-optimization.yaaddi",
     "deckCount": 32,
-    "updated": "2026-11-15"
+    "updated": "2026-12-03"
   },
   {
     "repo": "yaaddi-courses/concurrency-in-python",
@@ -47,7 +47,7 @@
     "file": "concurrency-in-python.zip",
     "id": "bc6e15fab0b0",
     "image": "cover.png",
-    "version": "1.1.7",
+    "version": "1.2.0",
     "tags": [
       "python",
       "concurrency",
@@ -57,7 +57,7 @@
     ],
     "yaaddiFile": "concurrency-in-python.yaaddi",
     "deckCount": 85,
-    "updated": "2026-11-15"
+    "updated": "2026-12-03"
   },
   {
     "repo": "yaaddi-courses/day-trading-plan",
@@ -86,7 +86,7 @@
     "file": "docker-and-containers.zip",
     "id": "90b010fdf19a",
     "image": "cover.png",
-    "version": "1.1.7",
+    "version": "1.1.8",
     "tags": [
       "docker",
       "devops",
@@ -95,7 +95,7 @@
     ],
     "yaaddiFile": "docker-and-containers.yaaddi",
     "deckCount": 45,
-    "updated": "2026-11-24"
+    "updated": "2026-12-03"
   },
   {
     "repo": "yaaddi-courses/effective-vibecoding",
@@ -188,7 +188,7 @@
     "file": "git.zip",
     "id": "558d49ba4cfe",
     "image": "cover.png",
-    "version": "1.1.5",
+    "version": "1.1.6",
     "tags": [
       "git",
       "version-control",
@@ -197,7 +197,7 @@
     ],
     "yaaddiFile": "git.yaaddi",
     "deckCount": 40,
-    "updated": "2026-11-14"
+    "updated": "2026-12-03"
   },
   {
     "repo": "yaaddi-courses/harness",
@@ -328,7 +328,7 @@
     "file": "opentelemetry.zip",
     "id": "871fceeaa2b1",
     "image": "cover.png",
-    "version": "1.1.5",
+    "version": "1.1.6",
     "tags": [
       "observability",
       "opentelemetry",
@@ -338,7 +338,7 @@
     ],
     "yaaddiFile": "opentelemetry.yaaddi",
     "deckCount": 39,
-    "updated": "2026-11-14"
+    "updated": "2026-12-03"
   },
   {
     "repo": "yaaddi-courses/python-basics",
@@ -348,7 +348,7 @@
     "file": "python-basics.zip",
     "id": "d1aae68588c5",
     "image": "cover.png",
-    "version": "1.1.8",
+    "version": "1.1.9",
     "tags": [
       "python",
       "programming",
@@ -356,7 +356,7 @@
     ],
     "yaaddiFile": "python-basics.yaaddi",
     "deckCount": 25,
-    "updated": "2026-11-19"
+    "updated": "2026-12-03"
   },
   {
     "repo": "yaaddi-courses/scam-fraud-recognition",
@@ -413,7 +413,7 @@
     "file": "sdlc.zip",
     "id": "530976d2fe64",
     "image": "cover.png",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "tags": [
       "sdlc",
       "software-engineering",
@@ -422,7 +422,7 @@
     ],
     "yaaddiFile": "sdlc.yaaddi",
     "deckCount": 35,
-    "updated": "2026-11-16"
+    "updated": "2026-12-03"
   },
   {
     "repo": "yaaddi-courses/soft-skills-at-work",
@@ -491,7 +491,7 @@
     "file": "testing-with-pytest.zip",
     "id": "7244ef316a80",
     "image": "cover.png",
-    "version": "1.1.5",
+    "version": "1.2.0",
     "tags": [
       "pytest",
       "python",
@@ -501,7 +501,7 @@
     ],
     "yaaddiFile": "testing-with-pytest.yaaddi",
     "deckCount": 24,
-    "updated": "2026-11-19"
+    "updated": "2026-12-03"
   },
   {
     "repo": "yaaddi-courses/us-citizenship-civics-test",
