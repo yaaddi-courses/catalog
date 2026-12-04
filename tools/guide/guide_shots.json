@@ -99,8 +99,8 @@
     },
     {
       "file": "levels.png",
-      "alt": "The Levels window: your level, Coins to the next level and every level's Coin target.",
-      "expect_text": "All levels",
+      "alt": "The level window: your level, your Coins and how many more you need for the next level.",
+      "expect_text": "to reach Level",
       "steps": [
         {
           "tap_text": "Learn"
@@ -145,8 +145,8 @@
     },
     {
       "file": "settings-studying.png",
-      "alt": "Settings, Studying section: streak freezes, new topics per session and advanced learning options.",
-      "expect_text": "New topics per session",
+      "alt": "Settings, Studying section: streak freezes and advanced learning options.",
+      "expect_text": "Streak freezes",
       "steps": [
         {
           "tap_text": "Settings"

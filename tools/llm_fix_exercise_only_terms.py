@@ -31,11 +31,12 @@ import sys
 
 import llm_common
 from llm_common import (
-    DEFAULT_MODEL, LlmFailures, coerce_str, extract_json_array, find_all_course_dirs, read_dict_csv, write_dict_csv,
+    DEFAULT_MODEL, LlmFailures, coerce_str, extract_json_array, find_all_course_dirs, write_dict_csv,
 )
 from term_match import build_word_pattern
 
 BATCH_SIZE_DEFAULT = 6
+MAX_SENTENCE_CHARS = 200
 
 SYSTEM_PROMPT = (
     "You are back-filling a flashcard course's glossary. For each term "
@@ -55,7 +56,7 @@ SYSTEM_PROMPT = (
 
 
 def read_csv(path):
-    return read_dict_csv(path, strict=False)[1]
+    return llm_common.read_csv(path)[1]  # strict: a malformed row fails before any LLM call
 
 
 def call_llm(model, user_content):
@@ -136,6 +137,7 @@ def fix_course(course_dir, model, batch_size, failures=None):
 
     changed_glossary = False
     changed_cards = False
+    # Written after every batch, so an interrupted run keeps the finished ones.
 
     for i in range(0, len(todo), batch_size):
         batch = todo[i : i + batch_size]
@@ -161,23 +163,28 @@ def fix_course(course_dir, model, batch_size, failures=None):
             decision = result.get("decision")
             if decision not in ("MAPPED", "NEEDS_EXPLANATION"):
                 continue
-            glossary_by_term[term_row["term"]]["introduced_by_card_id"] = main_card["id"]
-            changed_glossary = True
+            sentence = ""
             if decision == "NEEDS_EXPLANATION":
                 sentence = coerce_str(result.get("add_sentence")) or ""
-                if sentence:
-                    existing = cards_by_id[main_card["id"]].get("explanation", "") or ""
-                    cards_by_id[main_card["id"]]["explanation"] = (
-                        (existing + " " + sentence).strip() if existing else sentence
-                    )
-                    changed_cards = True
+                # Only a short single line that really names the term is added to a card.
+                if (len(sentence) > MAX_SENTENCE_CHARS or "\n" in sentence
+                        or not build_word_pattern(term_row["term"]).search(sentence)):
+                    continue
+            glossary_by_term[term_row["term"]]["introduced_by_card_id"] = main_card["id"]
+            changed_glossary = True
+            if sentence:
+                existing = cards_by_id[main_card["id"]].get("explanation", "") or ""
+                cards_by_id[main_card["id"]]["explanation"] = (
+                    (existing + " " + sentence).strip() if existing else sentence
+                )
+                changed_cards = True
 
+        # cards first: a term is never linked to a sentence that is not on disk yet.
+        if changed_cards:
+            write_dict_csv(cards_path, card_fieldnames, cards)
+        if changed_glossary:
+            write_dict_csv(glossary_path, glossary_fieldnames, glossary)
         print(f"    batch {i}-{i+len(batch)} done")
-
-    if changed_glossary:
-        write_dict_csv(glossary_path, glossary_fieldnames, glossary)
-    if changed_cards:
-        write_dict_csv(cards_path, card_fieldnames, cards)
 
     print(f"  DONE: {os.path.basename(course_dir)} — glossary_changed={changed_glossary} cards_changed={changed_cards}")
     return changed_glossary or changed_cards
@@ -203,10 +210,17 @@ def main():
 
     print(f"Resolving exercise-only terms for {len(course_dirs)} course(s) with model={args.model}")
     failures = LlmFailures()
+    broken = False
     for course_dir in course_dirs:
-        fix_course(course_dir, args.model, args.batch_size, failures)
+        try:
+            fix_course(course_dir, args.model, args.batch_size, failures)
+        except ValueError as err:  # a malformed CSV: report it, still do the other courses
+            print(f"ERROR: {err}")
+            broken = True
         if failures.tripped:
             sys.exit(1)
+    if broken:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

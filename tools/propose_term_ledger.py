@@ -7,8 +7,7 @@ For each term, finds the FIRST card (walking units in `units.csv` order,
 then cards within a unit by id) whose role is `main` or `preview` and whose
 prompt/options/explanation contains the term as a whole word (same
 matching convention as tools/check_key_term_usage.py: case-insensitive,
-longest-term-first so a multi-word term isn't shadowed by a shorter
-substring). A `main`/`preview` card is preferred over an `exercise` card as
+whole words). A `main`/`preview` card is preferred over an `exercise` card as
 the "teaches it" card, matching how this repo's own pack structure works
 (preview/main introduce; exercise cards only ever exercise what's already
 been taught) — see flashcard-course-creator's SKILL.md.
@@ -27,6 +26,7 @@ Usage:
 """
 import argparse
 import os
+import sys
 
 from csv_io import read_dict_csv
 from term_match import build_word_pattern
@@ -37,6 +37,7 @@ def read_csv(path):
 
 
 def main():
+    sys.stdout.reconfigure(errors="replace")  # a piped cp1252 console must not crash on course text
     ap = argparse.ArgumentParser()
     ap.add_argument("course")
     args = ap.parse_args()
@@ -62,10 +63,6 @@ def main():
         print(f"all {len(glossary)} glossary terms already have introduced_by_card_id set")
         return
 
-    # Longest-term-first so "Governor General" isn't shadowed by "Governor"
-    # when both exist — same reasoning as check_key_term_usage.py.
-    missing_sorted = sorted(missing, key=lambda g: -len(g["term"]))
-
     proposals = []
     dead_terms = []
     exercise_only_terms = []
@@ -74,7 +71,7 @@ def main():
         (c, " ".join([c.get("prompt", ""), c.get("options", ""), c.get("explanation", "")])) for c in ordered_cards
     ]
 
-    for g in missing_sorted:
+    for g in missing:
         term = g["term"]
         pattern = build_word_pattern(term)
         first_teach = None

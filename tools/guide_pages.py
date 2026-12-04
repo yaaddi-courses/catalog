@@ -77,8 +77,7 @@ GUIDE_SECTIONS = [
      "<p>Yaaddi uses spaced repetition: a card you know well comes back after a longer gap, and a card you miss comes back sooner. "
      "You do not schedule anything; the app decides what is due. Five scheduling methods are built in "
      "(SM-2, Fibonacci, FSRS, ACT-R and HLR). The default suits most people; change it under "
-     "<strong>Settings &rarr; Studying &rarr; Advanced learning options</strong>.</p>"
-     "<p><strong>New topics per session</strong> limits how many new topics a review session adds when nothing is due.</p>",
+     "<strong>Settings &rarr; Studying &rarr; Advanced learning options</strong>.</p>",
      "settings-studying.png"),
     ("coins", "Coins, levels and streaks",
      "<p>You earn a Coin for every correct answer. Coins only go up: a wrong answer or a missed day never takes any away. "

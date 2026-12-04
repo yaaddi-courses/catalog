@@ -93,5 +93,8 @@ def test_app_bundled_documents_match_the_website():
         assert app["updated"] == f"Last updated: {updated}", name
         assert [(c["title"], c["text"]) for c in app["cards"]] == [(_plain(t), _plain(x)) for _, t, x in cards], name
         assert [(s["title"], s["body"]) for s in app["sections"]] == [(_plain(t), _plain(b)) for t, b in sections], name
-    features = json.loads((APP_LOCALES / "privacy.json").read_text(encoding="utf-8"))["features"]
+    privacy = json.loads((APP_LOCALES / "privacy.json").read_text(encoding="utf-8"))
+    ios = {s["title"]: s["bodyIos"] for s in privacy["sections"] if "bodyIos" in s}
+    assert ios == {_plain(t): _plain(b) for t, b in build_site.PRIVACY_DETAILS_IOS.items()}
+    features = privacy["features"]
     assert [f["name"] for f in features] == [_plain(f[0]) for f in build_site.PRIVACY_FEATURES]

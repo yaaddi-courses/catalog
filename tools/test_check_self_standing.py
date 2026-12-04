@@ -50,7 +50,7 @@ def test_state_dir_is_created_and_string_false_is_flagged(tmp_path, monkeypatch)
     report = tmp_path / "report.txt"
     css.check_course(str(course), "m", 6, str(report))
     state = json.loads((course / ".internal" / "self_standing_state.json").read_text(encoding="utf-8"))
-    assert state == {"1": False, "2": False}
+    assert sorted((key.split(":")[0], ok) for key, ok in state.items()) == [("1", False), ("2", False)]
     assert report.read_text(encoding="utf-8").count("card ") == 2
 
 
@@ -88,7 +88,7 @@ def test_filter_drops_only_image_references_with_a_real_image(tmp_path, monkeypa
         'course | card 1 | "What does this photo show?"\ncourse | card 2 | "What does this photo show?"\n',
         encoding="utf-8",
     )
-    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(fssr, "REPO_ROOT", str(tmp_path))
     monkeypatch.setattr(sys, "argv", ["x", str(report)])
     fssr.main()
     cleaned = (tmp_path / "self_standing_report_cleaned.txt").read_text(encoding="utf-8")

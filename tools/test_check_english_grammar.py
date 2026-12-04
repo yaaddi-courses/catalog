@@ -111,11 +111,11 @@ class RoundTripTests(unittest.TestCase):
             p = os.path.join(d, "cards.csv")
             with open(p, "w", encoding="utf-8", newline="") as f:
                 f.write(raw)
-            rows, meta, _ = g.read_rows(p)
-            g.write_rows(p, rows, meta)
+            fields, rows = g.llm_common.read_csv(p)
+            g.llm_common.write_dict_csv(p, fields, rows)
             self.assertEqual(open(p, encoding="utf-8", newline="").read(), raw)
             g.apply_fixes_to_row(rows[0], g.CARD_FIELDS, [("I want a water", "I want some water", "", "rule")])
-            g.write_rows(p, rows, meta)
+            g.llm_common.write_dict_csv(p, fields, rows)
             self.assertIn("I want some water", open(p, encoding="utf-8", newline="").read())
 
     def test_llm_hallucinated_original_is_dropped(self):

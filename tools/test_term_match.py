@@ -41,7 +41,7 @@ def test_combined_matcher_prefers_the_longest_term():
 
 
 def test_every_tool_uses_the_shared_matcher():
-    for module in (apply_clean_ledger, llm_fix_exercise_only_terms, llm_fix_forward_refs, propose_term_ledger):
+    for module in (apply_clean_ledger, llm_fix_exercise_only_terms, propose_term_ledger):
         assert module.build_word_pattern("C++").search("I use C++ daily"), module.__name__
     assert llm_fix_forward_refs.build_matcher(["C++"]).search("I use C++ daily")
     assert check_key_term_usage.build_matcher(["C++"]).search("I use C++ daily")

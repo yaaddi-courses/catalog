@@ -26,8 +26,8 @@ Reports, in this order:
      always a real defect (see AUTHORING.md / the flashcard-course-creator
      skill's "taught twice across decks" rule), not intentional repetition.
   3. Any chip inside an `order`/`match_pairs`/`select_blank` card's options
-     that doesn't match any word already taught by that point in the
-     ledger — a "used but never taught" reference, the same class of bug
+     that doesn't match any word taught in that deck or an earlier one
+     (a later card of the same deck counts as taught) — a "used but never taught" reference, the same class of bug
      as the Goodbye example above would have been if it had been real.
      This is a heuristic, not a guarantee: punctuation/quoting variants and
      genuinely multi-word taught phrases can produce a false positive —
@@ -215,13 +215,6 @@ def format_reference(finding: dict, units: dict[str, str] | None = None) -> str:
         deck = (units or {}).get(finding["taught_in_unit"], finding["taught_in_unit"])
         return f'{head} is used before it is taught - taught later, in deck "{deck}" (card {finding["taught_in_card"]})'
     return f"{head} is taught nowhere in this course (or is a proper noun - verify)"
-
-
-def find_undefined_references(
-    cards: list[dict], ledger: list[tuple[int, str, str]], unit_order: dict[str, int]
-) -> list[str]:
-    """Human-readable lines for `classify_chip_references` (kept for callers of the old API)."""
-    return [format_reference(f) for f in classify_chip_references(cards, ledger, unit_order)]
 
 
 def main() -> None:

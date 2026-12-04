@@ -45,8 +45,9 @@ import sys
 
 import llm_common
 from llm_common import (
-    DEFAULT_MODEL, PROMPT_REWRITE_TYPES, LlmFailures, coerce_str, extract_json_array, find_all_course_dirs,
-    load_json, review_entry_current, rewrite_problem, save_json, write_dict_csv,
+    DEFAULT_MODEL, PROMPT_REWRITE_TYPES, LlmFailures, build_taught_list, coerce_str, extract_json_array,
+    find_all_course_dirs, keep_original_options, load_json, review_entry_current, rewrite_problem, save_json,
+    write_dict_csv,
 )
 
 BATCH_SIZE_DEFAULT = 3
@@ -87,24 +88,6 @@ def run_validate(course_dir):
     return llm_common.run_validate(course_dir)
 
 
-def build_taught_list(units, cards):
-    unit_order = {u["id"]: i for i, u in enumerate(units)}
-
-    def sort_key(c):
-        return (unit_order.get(c["unit_id"], 10**9), int(c["id"]))
-
-    ordered = sorted(cards, key=sort_key)
-    taught_at = {}
-    taught_so_far = []
-    for c in ordered:
-        taught_at[c["id"]] = list(taught_so_far)
-        if c.get("role") in ("main", "preview"):
-            label = c.get("prompt", "").strip()
-            if label:
-                taught_so_far.append(label[:80])
-    return taught_at
-
-
 def format_group(card, main_card, taught_so_far):
     taught_block = "; ".join(taught_so_far[-30:]) or "(nothing yet)"
     return (
@@ -121,7 +104,8 @@ def format_group(card, main_card, taught_so_far):
 def run_forward_ref_check(course_dir):
     """Absolute-path, isolated invocation of check_key_term_usage.py —
     every course is confirmed clean before this script ever runs, so any
-    card id mentioned here was necessarily broken by THIS pass."""
+    card id mentioned here was necessarily broken by THIS pass. None when the
+    check itself did not run properly: the caller must then revert everything."""
     abs_course_dir = os.path.abspath(course_dir)
     script = os.path.join(llm_common.TOOLS_DIR, "check_key_term_usage.py")
     result = subprocess.run(  # nosec B603
@@ -133,6 +117,9 @@ def run_forward_ref_check(course_dir):
         m = re.search(r"card (\d+)", line)
         if line.strip().startswith("-") and m:
             bad_ids.add(m.group(1))
+    if result.returncode not in (0, 1) or (result.returncode == 1 and not bad_ids):
+        print(f"    ERROR: check_key_term_usage.py failed (exit {result.returncode}) - edits will be reverted")
+        return None
     return bad_ids
 
 
@@ -148,7 +135,7 @@ def fix_course(course_dir, model, batch_size, failures=None):
     if not cards:
         return False
     cards_by_id = {c["id"]: c for c in cards}
-    taught_at = build_taught_list(units, cards)
+    _ordered, taught_at = build_taught_list(units, cards)
 
     flagged_ids = [
         cid for cid, r in report.items()
@@ -205,7 +192,7 @@ def fix_course(course_dir, model, batch_size, failures=None):
                 continue
             card = cards_by_id[cid]
             new_prompt = coerce_str(result.get("prompt"))
-            new_options = coerce_str(result.get("options"), "|")
+            new_options = keep_original_options(card, coerce_str(result.get("options"), "|"))
             if rewrite_problem(card, new_prompt, new_options):
                 continue
             original.setdefault(cid, dict(card))
@@ -232,13 +219,17 @@ def fix_course(course_dir, model, batch_size, failures=None):
         bad_validate = set(touched)  # could not validate: keep nothing unvalidated
     else:
         bad_validate = bad & touched
-    bad_forward_ref = run_forward_ref_check(course_dir) & touched
+    forward = run_forward_ref_check(course_dir)
+    bad_forward_ref = set(touched) if forward is None else forward & touched
     reverted = bad_validate | bad_forward_ref
     if reverted:
         for cid in reverted:
             cards_by_id[cid].clear()
             cards_by_id[cid].update(original[cid])
         write_dict_csv(cards_path, card_fields, cards)
+        for cid in reverted:
+            done.pop(cid, None)  # tried again next run
+        save_json(state_path, done)
         print(f"  {name}: reverted {len(reverted)} card(s) — validate:{sorted(bad_validate)} forward-ref:{sorted(bad_forward_ref)}")
 
     print(f"  DONE: {name} — rewrote {len(touched - reverted)} card(s)")

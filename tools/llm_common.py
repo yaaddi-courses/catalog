@@ -20,8 +20,11 @@ from csv_io import read_dict_csv, write_dict_csv  # noqa: F401  (re-exported for
 
 LM_STUDIO_URL = "http://127.0.0.1:1234/v1/chat/completions"
 DEFAULT_MODEL = "google/gemma-4-e4b"
+# validate_course.py's limits: a prompt has fewer than 10 words and an option fewer than 3,
+# unless prompt and options together are 10 words or fewer.
 MAX_PROMPT_WORDS = 10
 MAX_OPTION_WORDS = 3
+MAX_TOTAL_WORDS = 10
 # Stop a run after this many LLM calls in a row failed (each one already retried): with LM
 # Studio down, every remaining batch would otherwise burn its retries and timeout for hours.
 MAX_CONSECUTIVE_FAILURES = 3
@@ -146,6 +149,38 @@ def _norm(text):
     return " ".join((text or "").split()).casefold()
 
 
+def keep_original_options(card, new_options):
+    """None when the model only respaced the options ("True | False"): that is no change, and
+    must not count as rewriting the answer of a non-choice card."""
+    def parts(text):
+        return [p.strip() for p in (text or "").split("|")]
+
+    if new_options and parts(new_options) == parts(card.get("options")):
+        return None
+    return new_options
+
+
+def card_order_key(units):
+    """Sort key for cards in teaching order: unit position in units.csv, then card id."""
+    unit_order = {u["id"]: i for i, u in enumerate(units)}
+    return lambda c: (unit_order.get(c["unit_id"], 10**9), int(c["id"]))
+
+
+def build_taught_list(units, cards):
+    """(cards in teaching order, {card id: concept labels taught strictly before it}). A concept
+    label is a main/preview card's own prompt: cheap grounding for the model, no LLM needed."""
+    ordered = sorted(cards, key=card_order_key(units))
+    taught_at = {}
+    taught_so_far = []
+    for c in ordered:
+        taught_at[c["id"]] = list(taught_so_far)
+        if c.get("role") in ("main", "preview"):
+            label = c.get("prompt", "").strip()
+            if label:
+                taught_so_far.append(label[:80])
+    return ordered, taught_at
+
+
 def correct_positions(card):
     return [int(x) for x in re.split(r"[|,]", card.get("correct_index") or "") if x.strip().isdigit()]
 
@@ -162,8 +197,13 @@ def rewrite_problem(card, new_prompt=None, new_options=None):
     options_changed = bool(new_options) and new_options != orig_options
     if (prompt_changed or options_changed) and ctype not in PROMPT_REWRITE_TYPES:
         return f"{ctype} cards are never rewritten"
+    prompt_words = len((new_prompt if prompt_changed else orig_prompt).split())
+    option_words = [
+        len(o.split(":", 1)[-1].split()) for o in (new_options if options_changed else orig_options).split("|")
+    ]
+    too_wordy = prompt_words + sum(option_words) > MAX_TOTAL_WORDS
     if prompt_changed:
-        if len(new_prompt.split()) > MAX_PROMPT_WORDS:
+        if too_wordy and prompt_words >= MAX_PROMPT_WORDS:
             return "prompt over the word limit"
         if "___" in orig_prompt and "___" not in new_prompt:
             return "prompt lost its ___ blank"
@@ -174,7 +214,7 @@ def rewrite_problem(card, new_prompt=None, new_options=None):
         new = new_options.split("|")
         if len(new) != len(orig):
             return "option count changed"
-        if any(len(o.split(":", 1)[-1].split()) > MAX_OPTION_WORDS for o in new):
+        if too_wordy and any(words >= MAX_OPTION_WORDS for words in option_words):
             return "an option is over the word limit"
         for i in correct_positions(card):
             if i >= len(orig) or _norm(new[i]) != _norm(orig[i]):

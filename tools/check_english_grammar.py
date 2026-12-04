@@ -38,9 +38,7 @@ Usage:
     python tools/check_english_grammar.py --all [--fix] ...
 """
 import argparse
-import csv
 import hashlib
-import io
 import json
 import os
 import re
@@ -54,6 +52,9 @@ DEFAULT_MODEL = llm_common.DEFAULT_MODEL
 BATCH_SIZE_DEFAULT = 8
 
 CHOICE_TYPES = {"multiple_choice", "multi_select", "select_blank", "image_choice"}
+# Their prompt/options hold wrong English on purpose (a false statement, the error to spot,
+# distractors), so a rule hit there is only ever reported.
+DELIBERATE_ERROR_TYPES = {"true_false", "spot_error", "categorize", "cloze_passage"}
 # Fields that can hold English learner-facing text.
 CARD_FIELDS = ("prompt", "options", "explanation")
 GLOSSARY_FIELDS = ("definition",)
@@ -304,7 +305,10 @@ def plan_card_fixes(card, findings):
             continue
         seen.add(key)
         item = (original, fixed, why, source)
-        if source != "rule":
+        deliberate = ctype in DELIBERATE_ERROR_TYPES and (
+            original in (card.get("prompt") or "") or original in (card.get("options") or "")
+        )
+        if source != "rule" or deliberate:
             # The small local model (and a report-only rule) is right often
             # enough to be worth reading, never often enough to edit content
             # unsupervised.
@@ -344,26 +348,6 @@ def apply_fixes_to_row(row, fields, safe):
 
 
 # ------------------------------------------------------------------ IO
-def read_rows(path):
-    if not os.path.isfile(path):
-        return None, None, None
-    with open(path, encoding="utf-8-sig", newline="") as f:
-        raw = f.read()
-    bom = open(path, "rb").read(3) == b"\xef\xbb\xbf"
-    eol = "\r\n" if "\r\n" in raw else "\n"
-    reader = csv.DictReader(io.StringIO(raw, newline=""))
-    rows = list(reader)
-    return rows, (reader.fieldnames, eol, bom), raw
-
-
-def write_rows(path, rows, meta):
-    fieldnames, eol, bom = meta
-    with open(path, "w", encoding="utf-8-sig" if bom else "utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=fieldnames, lineterminator=eol)
-        w.writeheader()
-        w.writerows(rows)
-
-
 def report_line(course, kind, ident, original, fixed, why, status):
     o = original.replace("\n", " ")
     fx = fixed.replace("\n", " ")
@@ -371,14 +355,14 @@ def report_line(course, kind, ident, original, fixed, why, status):
 
 
 def check_source(course_dir, csv_name, fields, kind, model, batch_size, use_llm,
-                 fix, report_path, state):
+                 fix, report_path, state, failures=None):
     """Returns (issues found, issues auto-fixed)."""
+    failures = failures or llm_common.LlmFailures()
     name = os.path.basename(course_dir.rstrip("/\\"))
     path = os.path.join(course_dir, "source", csv_name)
-    rows, meta, _raw = read_rows(path)
+    fieldnames, rows = llm_common.read_csv(path)
     if not rows:
         return 0, 0
-    tag = ":llm" if use_llm else ":rules"
     idkey = "id" if "id" in rows[0] else next(iter(rows[0]))
 
     # rows -> {ident: [(field, segment)]}
@@ -410,7 +394,8 @@ def check_source(course_dir, csv_name, fields, kind, model, batch_size, use_llm,
 
     # Layer 2: LLM over cards the rules left clean OR dirty (the model can
     # still find a second error), batched.
-    if use_llm:
+    llm_seen = set()  # only cards the model really answered for are remembered as LLM-checked
+    if use_llm and not failures.tripped:
         for i in range(0, len(todo), batch_size):
             batch = todo[i:i + batch_size]
             blocks = []
@@ -421,21 +406,28 @@ def check_source(course_dir, csv_name, fields, kind, model, batch_size, use_llm,
                 parsed = extract_json_array(call_llm(model, "\n---\n".join(blocks)))
             except Exception as e:  # noqa: BLE001
                 print(f"    batch {i}-{i+len(batch)} FAILED: {e}")
+                if failures.failed():
+                    break
                 continue
-            if parsed is None:
+            failures.ok()
+            if not isinstance(parsed, list):
                 print(f"    batch {i}-{i+len(batch)}: could not parse model output, skipping")
                 continue
             segs_by_id = {ident: segs for _r, ident, segs, _h in batch}
+            llm_seen.update(segs_by_id)
             for item in parsed:
                 if not isinstance(item, dict):
                     continue
                 ident = str(item.get("id"))
                 if ident not in segs_by_id:
                     continue
-                for err in item.get("errors") or []:
-                    orig = (err.get("original") or "").strip()
-                    fixed = (err.get("fixed") or "").strip()
-                    why = (err.get("why") or "LLM-flagged").strip()
+                errors = item.get("errors")
+                for err in errors if isinstance(errors, list) else []:
+                    if not isinstance(err, dict):
+                        continue
+                    orig = llm_common.coerce_str(err.get("original")) or ""
+                    fixed = llm_common.coerce_str(err.get("fixed")) or ""
+                    why = llm_common.coerce_str(err.get("why")) or "LLM-flagged"
                     # Anti-hallucination: quote must be real text on the card.
                     if orig and is_real_change(orig, fixed) and any(orig in s for s in segs_by_id[ident]):
                         findings_by_id.setdefault(ident, []).append(("llm", orig, fixed, why))
@@ -443,6 +435,7 @@ def check_source(course_dir, csv_name, fields, kind, model, batch_size, use_llm,
 
     lines_out, n_found, n_fixed = [], 0, 0
     for row, ident, _segs, h in todo:
+        tag = ":llm" if ident in llm_seen else ":rules"
         found = findings_by_id.get(ident, [])
         if not found:
             state[f"{csv_name}:{ident}"] = h + tag
@@ -473,12 +466,12 @@ def check_source(course_dir, csv_name, fields, kind, model, batch_size, use_llm,
         with open(report_path, "a", encoding="utf-8") as f:
             f.writelines(lines_out)
     if fix and n_fixed:
-        write_rows(path, rows, meta)
+        llm_common.write_dict_csv(path, fieldnames, rows)  # atomic, keeps line endings and BOM
     print(f"  {name}/{csv_name}: {n_found} issue(s), {n_fixed} auto-fixed")
     return n_found, n_fixed
 
 
-def check_course(course_dir, args, report_path):
+def check_course(course_dir, args, report_path, failures=None):
     state_dir = os.path.join(course_dir, ".internal")
     os.makedirs(state_dir, exist_ok=True)
     state_path = os.path.join(state_dir, "english_grammar_state.json")
@@ -488,17 +481,12 @@ def check_course(course_dir, args, report_path):
             state = json.load(f)
     use_llm = not args.no_llm
     found_c, fixed_c = check_source(course_dir, "cards.csv", CARD_FIELDS, "card", args.model,
-                                    args.batch_size, use_llm, args.fix, report_path, state)
+                                    args.batch_size, use_llm, args.fix, report_path, state, failures)
     found_g, fixed_g = check_source(course_dir, "glossary.csv", GLOSSARY_FIELDS, "term", args.model,
-                                    args.batch_size, use_llm, args.fix, report_path, state)
+                                    args.batch_size, use_llm, args.fix, report_path, state, failures)
     with open(state_path, "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False, indent=2)
     return found_c + found_g, fixed_c + fixed_g
-
-
-def find_all_course_dirs(root):
-    return [os.path.join(root, e) for e in sorted(os.listdir(root))
-            if os.path.isfile(os.path.join(root, e, "meta.json"))]
 
 
 def main():
@@ -513,7 +501,7 @@ def main():
     args = ap.parse_args()
     if not (args.all or args.course):
         ap.error("pass a course folder or --all")
-    course_dirs = find_all_course_dirs(REPO_ROOT) if args.all else [args.course]
+    course_dirs = llm_common.find_all_course_dirs(REPO_ROOT) if args.all else [args.course]
     if not course_dirs:
         ap.error(f"no course folders (with a meta.json) found under {REPO_ROOT}")
     report_path = args.report or os.path.join(REPO_ROOT, "english_grammar_report.txt")
@@ -522,9 +510,17 @@ def main():
           f"{'FIX' if args.fix else 'check only'}")
     print(f"Report: {report_path}")
     unresolved = 0
+    failures = llm_common.LlmFailures()
     for d in course_dirs:
-        found, fixed_count = check_course(d, args, report_path)
+        try:
+            found, fixed_count = check_course(d, args, report_path, failures)
+        except ValueError as err:  # a malformed CSV: report it, still check the other courses
+            print(f"ERROR: {err}")
+            unresolved += 1
+            continue
         unresolved += found - fixed_count
+        if failures.tripped:
+            sys.exit(1)
     # Non-zero while anything is left for a human (or for --fix), like check_key_term_usage.py.
     sys.exit(1 if unresolved else 0)
 

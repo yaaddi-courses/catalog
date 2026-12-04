@@ -30,7 +30,7 @@ import sys
 import llm_common
 from llm_common import (
     DEFAULT_MODEL, PROMPT_REWRITE_TYPES, LlmFailures, coerce_str, extract_json_array, find_all_course_dirs,
-    load_json, review_entry_current, rewrite_problem, save_json, write_dict_csv,
+    keep_original_options, load_json, review_entry_current, rewrite_problem, save_json, write_dict_csv,
 )
 
 BATCH_SIZE_DEFAULT = 4
@@ -131,7 +131,7 @@ def fix_course(course_dir, model, batch_size, failures=None):
                 continue  # no answer for this card: tried again next run
             original = by_id[cid]
             new_prompt = coerce_str(result.get("prompt")) or original["prompt"]
-            new_options = coerce_str(result.get("options"), "|") or original["options"]
+            new_options = keep_original_options(original, coerce_str(result.get("options"), "|")) or original["options"]
             problem = rewrite_problem(original, new_prompt, new_options)
             if problem:
                 manual_review.append((cid, problem))

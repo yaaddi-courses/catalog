@@ -40,8 +40,8 @@ request instead of one API call per course). **You never write this by
 hand.** `python tools/build_catalog.py` regenerates it by querying GitHub
 for every repo in the org tagged `yaaddi-course`, then fetching each one's
 own `meta.json` directly — see that script's own doc comment for the exact
-mechanism (and why it needs an authenticated token, unlike the raw-content
-fetches it makes after that).
+mechanism (and why the search uses a token for its higher rate limit, unlike
+the raw-content fetches it makes after that).
 
 `.github/workflows/rebuild-catalog.yml` runs this on a schedule (every 6
 hours) and supports `workflow_dispatch` for an on-demand run right after you
@@ -79,6 +79,13 @@ the zip, bump the version and run `validate_course.py`. Full rules:
 │   ├── build_catalog.py            (org-wide scan → catalog.json)
 │   ├── list_course_repos.py        (shared discovery step, used by pages.yml too)
 │   ├── build_site.py               (the public catalog site generator)
+│   ├── guide_pages.py              (user guide, FAQ and What's New content)
+│   ├── guide/, guide_version.json  (guide screenshot list/capture and version stamp)
+│   ├── bump_course_version.py      (version bump at course push time)
+│   ├── check_*.py, mark_code_terms.py, format_code_blocks.py  (course content checkers/fixers)
+│   ├── llm_*.py, propose_term_ledger.py, apply_clean_ledger.py (local-LLM review and glossary tools)
+│   ├── generate_language_course.py, make_covers.py  (course generation helpers)
+│   ├── test_*.py                   (tests of the above)
 │   ├── site_assets/                (static assets for the site)
 │   └── testdata/site_courses/      (tiny fixture course for the site-build tests)
 ├── requirements.txt                (pinned optional tooling deps + pytest)
@@ -113,8 +120,8 @@ tagged repo into a scratch directory first (via `tools/list_course_repos.py`,
 no auth needed for cloning public repos), then runs `build_site.py
 --courses-dir <scratch dir>` against that. It's chained to run right after
 `rebuild-catalog.yml` completes, so the site always reflects the latest
-catalog; a rebuild that left `catalog.json` unchanged skips the build and
-deploy. A course repo that can't be cloned or built is left out with a
+catalog; when the live site already has the current `catalog.json` and `tools/`
+(its `deployed-stamp.txt`), the build and deploy are skipped. A course repo that can't be cloned or built is left out with a
 warning; if most clones fail, or no course builds at all, nothing is deployed
 and the live site stays as it is.
 

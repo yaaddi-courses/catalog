@@ -39,6 +39,8 @@ import re
 import sys
 from pathlib import Path
 
+from csv_io import write_dict_csv
+
 FIELDS = ("prompt", "explanation")
 # Card types whose renderer nests the text inside another <Text>, where a
 # block-level code view cannot legally sit (select_blank builds a sentence
@@ -201,20 +203,13 @@ def process_course(
 ) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
     """Returns (changed fields, fields left for manual review)."""
     path = course_dir / "source" / "cards.csv"
-    raw = path.read_bytes()
-    text = raw.decode("utf-8-sig")
-    newline = "\r\n" if "\r\n" in text else "\n"
-    has_bom = raw.startswith(b"\xef\xbb\xbf")
     with path.open(encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         fieldnames = list(reader.fieldnames or [])
         rows = list(reader)
     new_rows, changed = convert_rows(rows, language)
     if write and changed:
-        with path.open("w", encoding="utf-8-sig" if has_bom else "utf-8", newline="") as handle:
-            writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator=newline)
-            writer.writeheader()
-            writer.writerows(new_rows)
+        write_dict_csv(str(path), fieldnames, new_rows)  # atomic, keeps line endings and BOM
     return changed, manual_review_fields(rows, language)
 
 

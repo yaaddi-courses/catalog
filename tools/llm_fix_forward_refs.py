@@ -23,7 +23,8 @@ the whole course) if the trusted validate_course.py still rejects it
 afterward, or if the reword brought in another glossary term too early
 (find_forward_refs is re-run). If the validator cannot run at all, every
 edit of this pass is reverted. cards.csv and glossary.csv are written after
-every batch, so an interrupted run keeps the finished batches. Anything still
+every batch, so an interrupted run keeps the finished batches (they are
+validated and, if needed, reverted before the interruption is passed on). Anything still
 flagged is left alone and reported, never looped forever.
 
 Usage:
@@ -36,10 +37,10 @@ import sys
 
 import llm_common
 from llm_common import (
-    DEFAULT_MODEL, LlmFailures, coerce_str, extract_json_array, find_all_course_dirs, rewrite_problem,
-    write_dict_csv,
+    DEFAULT_MODEL, LlmFailures, coerce_str, extract_json_array, find_all_course_dirs, keep_original_options,
+    rewrite_problem, write_dict_csv,
 )
-from term_match import build_matcher, build_word_pattern  # noqa: F401  (build_word_pattern: shared API)
+from term_match import build_matcher
 
 BATCH_SIZE_DEFAULT = 3
 
@@ -154,101 +155,107 @@ def fix_course(course_dir, model, batch_size, failures=None):
     original_intro = {}  # term -> introduced_by_card_id before this pass
     touched_card_ids = set()
 
-    group_items = list(groups.items())
-    for i in range(0, len(group_items), batch_size):
-        batch = group_items[i : i + batch_size]
-        block = "\n---\n".join(format_group(cards_by_id[cid], terms) for cid, terms in batch)
-        try:
-            raw = call_llm(model, block)
-        except Exception as e:  # noqa: BLE001
-            print(f"    batch {i}-{i+len(batch)} FAILED: {e}")
-            if failures.failed():
-                break
-            continue
-        failures.ok()
-        parsed = extract_json_array(raw)
-        if not parsed:
-            print(f"    batch {i}-{i+len(batch)}: could not parse model output, skipping")
-            continue
+    def settle():
+        if not touched_card_ids and not original_intro:
+            print(f"  DONE: {name} — no changes applied")
+            return False
 
-        result_by_id = {str(item.get("card_id")): item for item in parsed if isinstance(item, dict)}
-        batch_cards = batch_terms = False
-        for cid, terms in batch:
-            result = result_by_id.get(cid)
-            if not result:
-                continue
-            card = cards_by_id[cid]
-            decision = coerce_str(result.get("decision"))
-            if decision == "REMAP":
-                flagged = {t.lower(): t for t, _, _ in terms}
-                term = flagged.get((coerce_str(result.get("remap_term")) or "").lower())
-                if term is None or term not in glossary_by_term or card.get("role") not in ("main", "preview"):
-                    continue  # only a term flagged on this card, and only onto a teaching card
-                entry = glossary_by_term[term]
-                if rank(cid) < rank(entry["introduced_by_card_id"].strip()):
-                    original_intro.setdefault(term, entry["introduced_by_card_id"])
-                    entry["introduced_by_card_id"] = cid
-                    batch_terms = True
-                continue
-            if decision != "REWORD":
-                continue
-            new_prompt = coerce_str(result.get("prompt"))
-            new_options = coerce_str(result.get("options"), "|")
-            new_explanation = coerce_str(result.get("explanation"))
-            if rewrite_problem(card, new_prompt, new_options):
-                continue  # leave untouched, will still show up in the final residual report
-            original.setdefault(cid, dict(card))
-            if new_prompt:
-                card["prompt"] = new_prompt
-            if new_options:
-                card["options"] = new_options
-            if new_explanation:
-                card["explanation"] = new_explanation
-            touched_card_ids.add(cid)
-            batch_cards = True
-
-        # Written after every batch so an interrupted run keeps its finished work.
-        if batch_cards:
+        # Validate; revert any specific card that still fails a structural check, or whose reword
+        # brought in another glossary term before it is taught. No validator result: revert it all.
+        bad_ids = run_validate(course_dir)
+        if bad_ids is None:
+            reverted = set(touched_card_ids)
+            for term, intro in original_intro.items():
+                glossary_by_term[term]["introduced_by_card_id"] = intro
+            reverted_terms = set(original_intro)
+        else:
+            new_groups, _, _ = find_forward_refs(course_dir)
+            new_terms = {
+                cid for cid in touched_card_ids
+                if {t for t, _, _ in new_groups.get(cid, [])} - {t for t, _, _ in groups.get(cid, [])}
+            }
+            reverted = (bad_ids & touched_card_ids) | new_terms
+            reverted_terms = set()
+        for cid in reverted:
+            cards_by_id[cid].clear()
+            cards_by_id[cid].update(original[cid])
+        if reverted:
             write_dict_csv(cards_path, card_fields, cards)
-        if batch_terms:
+            print(f"  {name}: reverted {len(reverted)} card(s) that failed validation or the forward-ref re-check: {sorted(reverted)}")
+        if reverted_terms:
             write_dict_csv(glossary_path, glossary_fields, glossary)
-        print(f"    batch {i}-{i+len(batch)} done")
+            print(f"  {name}: reverted {len(reverted_terms)} remap(s): {sorted(reverted_terms)}")
 
-    if not touched_card_ids and not original_intro:
-        print(f"  DONE: {name} — no changes applied")
-        return False
+        residual, _, _ = find_forward_refs(course_dir)
+        remapped = len(original_intro) - len(reverted_terms)
+        print(f"  DONE: {name} — reworded {len(touched_card_ids - reverted)} card(s), remapped {remapped} term(s), "
+              f"{len(residual)} card(s) still flagged")
+        return True
 
-    # Validate; revert any specific card that still fails a structural check, or whose reword
-    # brought in another glossary term before it is taught. No validator result: revert it all.
-    bad_ids = run_validate(course_dir)
-    if bad_ids is None:
-        reverted = set(touched_card_ids)
-        for term, intro in original_intro.items():
-            glossary_by_term[term]["introduced_by_card_id"] = intro
-        reverted_terms = set(original_intro)
-    else:
-        new_groups, _, _ = find_forward_refs(course_dir)
-        new_terms = {
-            cid for cid in touched_card_ids
-            if {t for t, _, _ in new_groups.get(cid, [])} - {t for t, _, _ in groups.get(cid, [])}
-        }
-        reverted = (bad_ids & touched_card_ids) | new_terms
-        reverted_terms = set()
-    for cid in reverted:
-        cards_by_id[cid].clear()
-        cards_by_id[cid].update(original[cid])
-    if reverted:
-        write_dict_csv(cards_path, card_fields, cards)
-        print(f"  {name}: reverted {len(reverted)} card(s) that failed validation or the forward-ref re-check: {sorted(reverted)}")
-    if reverted_terms:
-        write_dict_csv(glossary_path, glossary_fields, glossary)
-        print(f"  {name}: reverted {len(reverted_terms)} remap(s): {sorted(reverted_terms)}")
+    try:
+        group_items = list(groups.items())
+        for i in range(0, len(group_items), batch_size):
+            batch = group_items[i : i + batch_size]
+            block = "\n---\n".join(format_group(cards_by_id[cid], terms) for cid, terms in batch)
+            try:
+                raw = call_llm(model, block)
+            except Exception as e:  # noqa: BLE001
+                print(f"    batch {i}-{i+len(batch)} FAILED: {e}")
+                if failures.failed():
+                    break
+                continue
+            failures.ok()
+            parsed = extract_json_array(raw)
+            if not parsed:
+                print(f"    batch {i}-{i+len(batch)}: could not parse model output, skipping")
+                continue
 
-    residual, _, _ = find_forward_refs(course_dir)
-    remapped = len(original_intro) - len(reverted_terms)
-    print(f"  DONE: {name} — reworded {len(touched_card_ids - reverted)} card(s), remapped {remapped} term(s), "
-          f"{len(residual)} card(s) still flagged")
-    return True
+            result_by_id = {str(item.get("card_id")): item for item in parsed if isinstance(item, dict)}
+            batch_cards = batch_terms = False
+            for cid, terms in batch:
+                result = result_by_id.get(cid)
+                if not result:
+                    continue
+                card = cards_by_id[cid]
+                decision = coerce_str(result.get("decision"))
+                if decision == "REMAP":
+                    flagged = {t.lower(): t for t, _, _ in terms}
+                    term = flagged.get((coerce_str(result.get("remap_term")) or "").lower())
+                    if term is None or term not in glossary_by_term or card.get("role") not in ("main", "preview"):
+                        continue  # only a term flagged on this card, and only onto a teaching card
+                    entry = glossary_by_term[term]
+                    if rank(cid) < rank(entry["introduced_by_card_id"].strip()):
+                        original_intro.setdefault(term, entry["introduced_by_card_id"])
+                        entry["introduced_by_card_id"] = cid
+                        batch_terms = True
+                    continue
+                if decision != "REWORD":
+                    continue
+                new_prompt = coerce_str(result.get("prompt"))
+                new_options = keep_original_options(card, coerce_str(result.get("options"), "|"))
+                new_explanation = coerce_str(result.get("explanation"))
+                if rewrite_problem(card, new_prompt, new_options):
+                    continue  # leave untouched, will still show up in the final residual report
+                original.setdefault(cid, dict(card))
+                if new_prompt:
+                    card["prompt"] = new_prompt
+                if new_options:
+                    card["options"] = new_options
+                if new_explanation:
+                    card["explanation"] = new_explanation
+                touched_card_ids.add(cid)
+                batch_cards = True
+
+            # Written after every batch so an interrupted run keeps its finished work.
+            if batch_cards:
+                write_dict_csv(cards_path, card_fields, cards)
+            if batch_terms:
+                write_dict_csv(glossary_path, glossary_fields, glossary)
+            print(f"    batch {i}-{i+len(batch)} done")
+    except BaseException:  # Ctrl-C or a crash: nothing written may stay unvalidated
+        settle()
+        raise
+    return settle()
 
 
 def main():

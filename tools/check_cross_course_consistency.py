@@ -2,7 +2,7 @@
 """Flags candidates for cross-course duplication/overlap that only show up
 once you can see every course at once — nothing in a single-course review
 (validate_course.py, the flashcard-course-reviewer agent) ever compares
-against the other 16. Every finding here is a CANDIDATE for a human/agent
+against the other courses. Every finding here is a CANDIDATE for a human/agent
 to read and judge, never an automatic verdict — overlap between courses
 isn't itself a failure (see flashcard-course-reviewer.md's own "Overlap
 with another course isn't itself a failure" note); only undifferentiated
@@ -65,9 +65,9 @@ def load_tags(course_dir):
         return set()
     try:
         meta = json.loads(meta_path.read_text(encoding="utf-8-sig"))
-    except json.JSONDecodeError:
+    except ValueError:  # bad JSON or not UTF-8
         return set()
-    return {t.strip().lower() for t in meta.get("tags", []) if t.strip()}
+    return {t.strip().lower() for t in meta.get("tags", []) if isinstance(t, str) and t.strip()}
 
 
 def check_glossary_collisions(course_dirs):
@@ -135,6 +135,7 @@ def check_tag_overlap(course_dirs, min_shared=2, min_share_ratio=0.6):
 
 
 def main():
+    sys.stdout.reconfigure(errors="replace")  # a piped cp1252 console must not crash on course text
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )

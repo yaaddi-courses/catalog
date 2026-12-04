@@ -20,9 +20,9 @@ report file so a human or an LLM assistant can find and fix each one — for a
 flagged card, the line has course + card id + prompt so a direct search
 on the id in that course's cards.csv jumps straight to it.
 
-Resumable: tracks already-checked card ids in
-<course>/.internal/self_standing_state.json (both true and false
-verdicts, so it never re-asks something it already judged clear).
+Resumable: <course>/.internal/self_standing_state.json keeps each verdict
+(true and false) under the card id and a hash of its question, so a card is
+asked again only after it was edited, and deleted cards are forgotten.
 
 Usage:
     python tools/check_self_standing.py <course-folder> [--batch-size 8] [--model NAME]
@@ -79,7 +79,7 @@ SYSTEM_PROMPT = (
 # model on every single one.
 EXCLUDED_TYPES = {"select_blank"}
 
-# Deterministic, 100%-reliable pre-check for the most blatant self-
+# Deterministic pre-check for the most blatant self-
 # reference phrases — no LLM call needed, and no risk of the model
 # waffling on an unambiguous case (confirmed by testing: prompt
 # rewording that fixed one false-positive class made the model
@@ -90,11 +90,12 @@ BLATANT_SELF_REFERENCE = re.compile(
     r"\b(in this context|as (covered|mentioned|discussed|noted|shown)\s"
     r"(earlier|above|before)|as we (covered|discussed|mentioned)|"
     r"in this case\b(?!\s+of\b)|"
-    # "this/that/these/those/the <vague noun>" — the original complaint
-    # pattern ("What's the general term for this idea?"). Excludes a
+    # "this/that/these/those <vague noun>" — the original complaint
+    # pattern ("What's the general term for this idea?"). "the <noun>" is left to the model:
+    # "the method returns ..." or "the pattern ^a+$" is perfectly clear. Excludes a
     # following "of"/colon/dash/quote, since those usually mean the
     # sentence goes on to specify which one right there.
-    rf"\b(this|that|these|those|the)\s+{_VAGUE_REFERENT_NOUNS}\b"
+    rf"\b(this|that|these|those)\s+{_VAGUE_REFERENT_NOUNS}\b"
     r"(?!\s*(of\b|:|—|-|['\"“]))"
     r")",
     re.IGNORECASE,
@@ -141,14 +142,33 @@ def flagged_count(state):
     return sum(1 for v in state.values() if v is False)
 
 
+def state_key(card):
+    has_image = "image" if (card.get("image") or "").strip() else ""
+    return f'{card["id"]}:{llm_common.question_hash(card)}{has_image}'
+
+
+def current_state(state, cards):
+    """The verdicts that still apply: unedited, existing cards. An old entry keyed by id alone is
+    kept when it said "clear" and re-asked when it said "flagged"."""
+    current = {}
+    for card in cards:
+        key = state_key(card)
+        if key in state:
+            current[key] = state[key]
+        elif state.get(card["id"]) is True:
+            current[key] = True
+    return current
+
+
 def save_state(state_path, state):
     os.makedirs(os.path.dirname(state_path), exist_ok=True)
     with open(state_path, "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False, indent=2)
 
 
-def check_course(course_dir, model, batch_size, report_path):
+def check_course(course_dir, model, batch_size, report_path, failures=None):
     """Returns how many of the course's checked cards are flagged (not self standing)."""
+    failures = failures or llm_common.LlmFailures()
     cards = read_csv(os.path.join(course_dir, "source", "cards.csv"))
     if not cards:
         return 0
@@ -159,9 +179,11 @@ def check_course(course_dir, model, batch_size, report_path):
     if os.path.isfile(state_path):
         with open(state_path, encoding="utf-8") as f:
             state = json.load(f)
+    state = current_state(state, cards)
 
-    candidates = [c for c in cards if c["id"] not in state and c.get("type") not in EXCLUDED_TYPES]
+    candidates = [c for c in cards if state_key(c) not in state and c.get("type") not in EXCLUDED_TYPES]
     if not candidates:
+        save_state(state_path, state)
         print(f"  {name}: already fully checked ({len(cards)} cards)")
         return flagged_count(state)
 
@@ -177,7 +199,7 @@ def check_course(course_dir, model, batch_size, report_path):
 
     if auto_flagged:
         for c in auto_flagged:
-            state[c["id"]] = False
+            state[state_key(c)] = False
         save_state(state_path, state)
         with open(report_path, "a", encoding="utf-8") as f:
             for c in auto_flagged:
@@ -191,6 +213,8 @@ def check_course(course_dir, model, batch_size, report_path):
     print(f"  {name}: {len(todo)}/{len(cards)} card(s) to check")
 
     for i in range(0, len(todo), batch_size):
+        if failures.tripped:
+            break
         batch = todo[i : i + batch_size]
         block = "\n---\n".join(format_question(c) for c in batch)
         try:
@@ -198,7 +222,9 @@ def check_course(course_dir, model, batch_size, report_path):
             parsed = extract_json_array(raw)
         except Exception as e:  # noqa: BLE001
             print(f"    batch {i}-{i+len(batch)} FAILED: {e}")
+            failures.failed()
             continue
+        failures.ok()
         if not parsed:
             print(f"    batch {i}-{i+len(batch)}: could not parse model output, skipping")
             continue
@@ -212,7 +238,7 @@ def check_course(course_dir, model, batch_size, report_path):
             verdict = parse_verdict(result.get("self_standing"))
             if verdict is None:
                 continue  # unreadable answer: leave the card for the next run
-            state[c["id"]] = verdict
+            state[state_key(c)] = verdict
             if not verdict:
                 newly_flagged.append(c)
 
@@ -254,8 +280,11 @@ def main():
     print(f"Checking self-standing clarity for {len(course_dirs)} course(s) with model={args.model}")
     print(f"Report: {report_path}")
     flagged = 0
+    failures = llm_common.LlmFailures()
     for course_dir in course_dirs:
-        flagged += check_course(course_dir, args.model, args.batch_size, report_path)
+        flagged += check_course(course_dir, args.model, args.batch_size, report_path, failures)
+        if failures.tripped:
+            sys.exit(1)
     # Non-zero while any checked card is flagged, like check_key_term_usage.py.
     sys.exit(1 if flagged else 0)
 

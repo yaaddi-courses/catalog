@@ -88,7 +88,7 @@ Input CSV columns: deck, target_word, target_type, base_gloss,
                       are" against every adjective already taught: "You
                       are|Happy;;You are|Sad;;You are|Thirsty" from one
                       row). Only the FIRST sentence gets the full practice
-                      treatment (arrange/speak/fill-in-blank/translate) —
+                      treatment (arrange/fill-in-blank/translate) —
                       every sentence after that only gets an `order` rep,
                       so a row listing several substitutions doesn't
                       multiply its whole pack size by however many it lists.
@@ -116,7 +116,8 @@ Writes <course-folder>/source/units.csv, source/cards.csv, and
 source/tts_manifest.csv. If any of them already exists the script stops
 unless --force is given: a re-run regenerates every card id from 1 (which
 resets learners' progress keyed to the old ids) and replaces hand edits.
-With --force each existing file is first copied to <name>.bak, and the
+With --force each existing file is first copied to <name>.bak (<name>.bak2,
+... when that exists), and the
 image/audio/video columns of the old files are carried over (a unit's cover
 by deck title, a card's media by its type/role/prompt/options). Then run
 build_course_zip.py and validate_course.py --source afterwards, same as any
@@ -144,7 +145,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from csv_io import detect_eol
+from csv_io import write_dict_csv
 
 # Local FLUX.1-schnell image server (see the `generate-image` skill / the
 # "Image generator and tts" project's API_USAGE.md) — used only when
@@ -676,7 +677,7 @@ def build_cards_csv(
                 explanation="هر عبارت را با معنای فارسی آن جفت کنید.",
             )
 
-        # 7. Practice — spelling recall: given the base-language meaning,
+        # 6. Practice — spelling recall: given the base-language meaning,
         # type the target word. Distinct from listening_card's "type what
         # you heard" (dictation, no meaning involved) — this instead tests
         # recall-and-spelling from the gloss alone, no audio, no options to
@@ -687,10 +688,10 @@ def build_cards_csv(
         # the skill being tested — see docs/CARD_AUTHORING.md's
         # teachesLanguage typing-card exception. Grading is case-insensitive
         # (typeAnswerCard.tsx normalizes both sides), so capitalization
-        # doesn't trip up a genuinely correct answer. Only every other row,
+        # doesn't trip up a genuinely correct answer. Only every 3rd row,
         # not every pack — validate_course.py warns once typing cards pass
         # 10% of a course, and one per pack alone would already blow past
-        # that; every 3rd row keeps real spelling practice without turning
+        # that; this keeps real spelling practice without turning
         # every single review into a keyboard exercise. Skipped when the
         # main card already is this exact question (the type_answer fallback).
         if i % 3 == 0 and has_real_choice:
@@ -704,7 +705,7 @@ def build_cards_csv(
                 explanation=f"{row.target_word}\nیعنی {row.base_gloss}.",
             )
 
-        # 8. Practice — listening comprehension. Reuses the exact same
+        # 7. Practice — listening comprehension. Reuses the exact same
         # reverse_pool distractors as step 4 when there is at least one (a
         # genuine "which word did you hear" choice); otherwise typing the
         # word heard (dictation) — also for the very first row, whose pack
@@ -742,11 +743,7 @@ def build_cards_csv(
 
 
 def write_csv(path: Path, fieldnames: list[str], rows: list[dict]) -> None:
-    eol = detect_eol(path)  # keep an existing file's line endings (csv's default is CRLF)
-    with path.open("w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames, lineterminator=eol)
-        writer.writeheader()
-        writer.writerows(rows)
+    write_dict_csv(str(path), fieldnames, rows)  # atomic, keeps line endings and BOM
 
 
 OUTPUT_FILES = ("units.csv", "cards.csv", "tts_manifest.csv")
@@ -808,8 +805,12 @@ def generate(
     if existing:
         carry_over_media(source_dir, units, cards)
         for path in existing:
-            shutil.copy2(path, path.with_name(path.name + ".bak"))
-            print(f"Backed up {path.name} to {path.name}.bak")
+            backup, n = path.with_name(path.name + ".bak"), 1
+            while backup.exists():  # never overwrite an older backup (it may hold the hand edits)
+                n += 1
+                backup = path.with_name(f"{path.name}.bak{n}")
+            shutil.copy2(path, backup)
+            print(f"Backed up {path.name} to {backup.name}")
     write_csv(source_dir / "units.csv", ["id", "title", "description", "image"], units)
     write_csv(
         source_dir / "cards.csv",

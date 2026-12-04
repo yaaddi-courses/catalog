@@ -29,11 +29,12 @@ Usage:
 """
 import argparse
 import os
+import shutil
 import sys
 
 import llm_common
 from llm_common import (
-    DEFAULT_MODEL, REVIEW_FLAGS, LlmFailures, explanation_hash, extract_json_array, find_all_course_dirs,
+    DEFAULT_MODEL, REVIEW_FLAGS, LlmFailures, build_taught_list, explanation_hash, extract_json_array, find_all_course_dirs,
     load_json, question_hash, review_entry_current, save_json,
 )
 
@@ -68,31 +69,6 @@ def call_llm(model, user_content):
     return llm_common.call_llm(model, SYSTEM_PROMPT, user_content, temperature=0.1, max_tokens=2800)
 
 
-def build_taught_list(units, cards):
-    """Deterministic 'taught so far' ledger per card position, reusing the
-    same first-main/preview-occurrence heuristic as propose_term_ledger.py
-    — cheap, no LLM call needed, and gives the model real grounding instead
-    of relying on it to track everything itself across a huge course."""
-    unit_order = {u["id"]: i for i, u in enumerate(units)}
-
-    def sort_key(c):
-        return (unit_order.get(c["unit_id"], 10**9), int(c["id"]))
-
-    ordered = sorted(cards, key=sort_key)
-    taught_at = {}  # card_id -> list of concept strings taught strictly before it
-    taught_so_far = []
-    for c in ordered:
-        taught_at[c["id"]] = list(taught_so_far)
-        if c.get("role") in ("main", "preview"):
-            # Use the card's own prompt as a rough "concept label" — good
-            # enough grounding; the LLM does the real judgment, this just
-            # keeps it from having to infer the entire course history.
-            label = c.get("prompt", "").strip()
-            if label:
-                taught_so_far.append(label[:80])
-    return ordered, taught_at
-
-
 def format_card(c):
     return (
         f'id={c["id"]} role={c["role"]} type={c["type"]}\n'
@@ -116,6 +92,8 @@ def review_course(course_dir, model, batch_size, resume, failures=None):
     os.makedirs(internal_dir, exist_ok=True)
     report_path = os.path.join(internal_dir, "llm_review_report.json")
 
+    if not resume and os.path.isfile(report_path):
+        shutil.copy2(report_path, report_path + ".bak")  # a run that dies early must not lose the old verdicts
     report = load_json(report_path, {}) if resume else {}
     # A card edited since its review gets reviewed again: its old verdict is dropped.
     for c in ordered:

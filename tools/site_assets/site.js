@@ -28,7 +28,6 @@
   var activeTag = '';
   var filtered = allCourses; // recomputed on search/tag change
   var renderedCount = grid.querySelectorAll('.course-card').length; // server-rendered batch already in the DOM
-  var filtering = false; // true once the user has searched/filtered at least once
 
   function plural(n, word) {
     return n + ' ' + (n === 1 ? word : word + 's');
@@ -157,7 +156,6 @@
   function applyFilter() {
     var raw = (searchInput.value || '').trim();
     var query = normalize(raw);
-    filtering = true;
     filtered = allCourses.filter(function (c) {
       return courseMatches(c, query, activeTag);
     });

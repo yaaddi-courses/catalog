@@ -11,14 +11,15 @@ already explain it well enough, or does something need a sentence
 added?) and are handled by llm_fix_exercise_only_terms.py instead.
 
 Usage:
-    python tools/apply_clean_ledger.py <course-folder>
-    python tools/apply_clean_ledger.py --all
+    python tools/apply_clean_ledger.py <course-folder> [--dry-run]
+    python tools/apply_clean_ledger.py --all [--dry-run]
 """
 import argparse
 import csv
 import os
 
 from csv_io import write_dict_csv
+from llm_common import find_all_course_dirs
 from term_match import build_word_pattern
 
 
@@ -29,7 +30,7 @@ def read_csv(path):
         return list(csv.DictReader(f))
 
 
-def apply_course(course_dir):
+def apply_course(course_dir, dry_run=False):
     glossary_path = os.path.join(course_dir, "source", "glossary.csv")
     units = read_csv(os.path.join(course_dir, "source", "units.csv"))
     cards = read_csv(os.path.join(course_dir, "source", "cards.csv"))
@@ -46,7 +47,10 @@ def apply_course(course_dir):
     unit_order = {u["id"]: i for i, u in enumerate(units)}
 
     def sort_key(c):
-        return (unit_order.get(c["unit_id"], 10**9), int(c["id"]))
+        try:
+            return (unit_order.get(c["unit_id"], 10**9), int(c["id"]))
+        except ValueError:
+            raise SystemExit(f"{course_dir}: cards.csv has a card with a non-numeric id {c['id']!r}") from None
 
     ordered_cards = sorted(cards, key=sort_key)
 
@@ -55,18 +59,17 @@ def apply_course(course_dir):
         fieldnames.append("introduced_by_card_id")
 
     missing = [g for g in glossary if not (g.get("introduced_by_card_id") or "").strip()]
-    missing_sorted = sorted(missing, key=lambda g: -len(g["term"]))
 
     clean = 0
     dead = 0
     exercise_only = 0
-    dead_terms = set()
+    dead_rows = set()  # by identity: another row with the same term may be mapped
 
     haystacks = [
         (c, " ".join([c.get("prompt", ""), c.get("options", ""), c.get("explanation", "")]))
         for c in ordered_cards
     ]
-    for g in missing_sorted:
+    for g in missing:
         term = g["term"]
         pattern = build_word_pattern(term)
         first_teach = None
@@ -84,34 +87,28 @@ def apply_course(course_dir):
         elif first_any is not None:
             exercise_only += 1  # left blank on purpose
         else:
-            dead_terms.add(term)
+            dead_rows.add(id(g))
             dead += 1
 
-    remaining = [g for g in glossary if g["term"] not in dead_terms]
+    remaining = [g for g in glossary if id(g) not in dead_rows]
 
-    write_dict_csv(glossary_path, fieldnames, remaining)  # atomic, keeps line endings and BOM
+    if not dry_run:
+        write_dict_csv(glossary_path, fieldnames, remaining)  # atomic, keeps line endings and BOM
 
-    print(f"  {os.path.basename(course_dir)}: {clean} mapped, {dead} dead removed, {exercise_only} exercise-only left for LLM pass")
+    note = " (dry run, nothing written)" if dry_run else ""
+    print(f"  {os.path.basename(course_dir)}: {clean} mapped, {dead} dead removed, {exercise_only} exercise-only left for LLM pass{note}")
     return True
-
-
-def find_all_course_dirs(root):
-    dirs = []
-    for entry in sorted(os.listdir(root)):
-        p = os.path.join(root, entry)
-        if os.path.isdir(p) and os.path.isfile(os.path.join(p, "meta.json")):
-            dirs.append(p)
-    return dirs
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("course", nargs="?")
     ap.add_argument("--all", action="store_true")
+    ap.add_argument("--dry-run", action="store_true", help="report what would change, write nothing")
     args = ap.parse_args()
 
     if args.all:
-        course_dirs = find_all_course_dirs(os.getcwd())
+        course_dirs = find_all_course_dirs()
     elif args.course:
         course_dirs = [args.course]
     else:
@@ -119,7 +116,7 @@ def main():
         return
 
     for course_dir in course_dirs:
-        apply_course(course_dir)
+        apply_course(course_dir, args.dry_run)
 
 
 if __name__ == "__main__":

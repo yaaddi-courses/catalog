@@ -50,7 +50,6 @@ OPERATOR_WORD_RE = re.compile(
     rf"(?<![`\w])({OPERATOR_WORDS})(?![`\w])(?=\s+(?:operators?|keywords?)\b)"
 )
 QUOTED_KEYWORD_RE = re.compile(rf"""(?<![`\w])['"]({ALL_KEYWORDS})['"](?![`\w])""")
-TRY_SLASH_RE = re.compile(r"(?<![`\w])(try)(?=/`?(?:finally|except|else)\b)")
 CONSTANT_RE = re.compile(
     r"(?<![`\w'])(True|False|None|self|cls|__\w+__)(?![`\w-])(?!\s+of\b)"
 )

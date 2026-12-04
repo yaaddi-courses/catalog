@@ -48,6 +48,8 @@ import re
 import sys
 from pathlib import Path
 
+from llm_common import find_all_course_dirs
+
 RTL_LANGUAGES = {"fa", "ar", "he", "ur"}
 
 # Mirrors app/src/lib/textDirection.ts's RTL_SCRIPT_PATTERN exactly:
@@ -171,16 +173,8 @@ def check_course(course_dir):
     return declared_language, problems
 
 
-def find_all_course_dirs(root):
-    dirs = []
-    for entry in sorted(os.listdir(root)):
-        p = os.path.join(root, entry)
-        if os.path.isdir(p) and os.path.isfile(os.path.join(p, "meta.json")):
-            dirs.append(p)
-    return dirs
-
-
 def main():
+    sys.stdout.reconfigure(errors="replace")  # a piped cp1252 console must not crash on course text
     ap = argparse.ArgumentParser()
     ap.add_argument("course", nargs="?", help="course folder to check")
     ap.add_argument("--all", action="store_true", help="check every course at the repo root")

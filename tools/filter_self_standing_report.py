@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
 """Post-processing filter for self_standing_report.txt.
 
-check_self_standing.py only sends a card's prompt+options text to the
-model, not whether the card has an attached image — so a card like
-"What does this photo show?" gets flagged as relying on unstated
-context, when in the real app the learner sees the image right on the
-card and "this photo" has a perfectly valid referent. Confirmed by
-sampling: every flagged "this/that photo/picture/image/portrait/
-uniform/..." card in canadian-citizenship's run genuinely had a non-
-blank `image` field.
+A card like "What does this photo show?" is fine when the card has an
+image: the learner sees it. check_self_standing.py now tells the model
+about the image, but the model can still flag such a card, and a report
+written before that change is full of them.
 
 This script re-checks every flagged line against its real `image`
 field in that course's cards.csv and drops the ones that are almost
@@ -17,11 +13,15 @@ report next to the original (original is untouched, for audit).
 
 Usage:
     python tools/filter_self_standing_report.py [report_path]
+
+The default report and the course folders are at this repo's root.
 """
 import csv
 import os
 import re
 import sys
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 IMAGE_REFERENCE_PATTERN = re.compile(
     r"\b(this|that|these|those)\b.{0,15}\b"
@@ -46,7 +46,7 @@ def load_card_images(repo_root, course):
 
 
 def main():
-    report_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.getcwd(), "self_standing_report.txt")
+    report_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO_ROOT, "self_standing_report.txt")
     if not os.path.isfile(report_path):
         print(f"no report at {report_path}")
         return
@@ -54,7 +54,6 @@ def main():
     with open(report_path, encoding="utf-8") as f:
         lines = [l.rstrip("\n") for l in f if l.strip()]
 
-    repo_root = os.getcwd()
     image_cache = {}
     kept, dropped = [], []
 
@@ -69,14 +68,15 @@ def main():
             kept.append(line)
             continue
         if course not in image_cache:
-            image_cache[course] = load_card_images(repo_root, course)
+            image_cache[course] = load_card_images(REPO_ROOT, course)
         has_image = bool(image_cache[course].get(cid))
         if has_image:
             dropped.append(line)
         else:
             kept.append(line)  # references an image but has none — genuinely broken, keep
 
-    cleaned_path = report_path.replace(".txt", "_cleaned.txt")
+    stem, ext = os.path.splitext(report_path)
+    cleaned_path = f"{stem}_cleaned{ext}"
     with open(cleaned_path, "w", encoding="utf-8") as f:
         for l in kept:
             f.write(l + "\n")

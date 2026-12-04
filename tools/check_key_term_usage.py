@@ -103,6 +103,7 @@ def check_course(course_dir):
 
 
 def main():
+    sys.stdout.reconfigure(errors="replace")  # a piped cp1252 console must not crash on course text
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )

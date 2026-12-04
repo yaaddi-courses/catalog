@@ -18,6 +18,9 @@ source/ is always the freshest, human-edited copy) and renders:
                                     write a new one (points back at
                                     README.md/AUTHORING.md for full detail
                                     rather than duplicating them)
+  _site/guide/, faq/, whats-new/ — app user guide, FAQ and release notes
+                                    (content in guide_pages.py)
+  _site/privacy/, terms/         — privacy policy and terms of use
   _site/assets/style.css         — shared styles (system fonts only, no
                                     external font/CDN requests — keeps the
                                     site fast and dependency-free)
@@ -32,7 +35,8 @@ Pure Python stdlib — no dependencies, matches validate_course.py's own
 
 Usage:
     python tools/build_site.py                 # writes to ./_site
-    python tools/build_site.py --out /tmp/site  # custom output dir
+    python tools/build_site.py --out /tmp/site  # custom output dir (it is emptied first)
+    python tools/build_site.py --courses-dir /path/to/cloned/courses
 """
 from __future__ import annotations
 
@@ -306,6 +310,7 @@ NAV = f"""<header class="site-header">
   <nav class="header-nav">
     <a class="header-link" href="{{root_prefix}}guide/index.html">Guide</a>
     <a class="header-link" href="{{root_prefix}}faq/index.html">FAQ</a>
+    <a class="header-link" href="{{root_prefix}}whats-new/index.html">What's new</a>
     <a class="header-link" href="{{root_prefix}}help/index.html">Help</a>
     <a class="header-link" href="{{root_prefix}}contribute/index.html">Contribute</a>
     <a class="header-link" href="{{root_prefix}}privacy/index.html">Privacy</a>
@@ -559,7 +564,7 @@ def render_static_page(*, slug: str, nav_title: str, page_title: str, intro: str
     )
 
 
-PRIVACY_UPDATED = "November 18, 2026"
+PRIVACY_UPDATED = "December 3, 2026"
 TERMS_UPDATED = "October 8, 2026"  # the terms text did not change with the privacy rewrite
 
 # Layout "B — at a glance" (owner-approved 2026-10-01): hero, four summary
@@ -578,6 +583,8 @@ PRIVACY_FEATURES = [
      "Downloads public course files from GitHub and checks whether an installed course has a newer version. GitHub sees your IP address, under <a href=\"https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement\">its own privacy statement</a>."),
     ("App updates", "Android, needs internet", "The app starts",
      "Asks Google Play whether a newer version of Yaaddi exists. This only works for an app installed from Google Play, and Google Play handles the request under Google&rsquo;s own privacy policy."),
+    ("App updates", "iPhone, needs internet", "The app starts",
+     "Asks Apple whether the App Store has a newer version of Yaaddi. Apple sees your IP address and handles the request under Apple&rsquo;s privacy policy."),
     ("Photos", "optional", "You pick a cover image",
      "Only the picture you choose is read; a copy stays on your device."),
     ("Files", "optional", "You import a course, audio file or backup",
@@ -607,6 +614,16 @@ PRIVACY_DETAILS = [
      "If it does, the date at the top of this page changes. Yaaddi is made by Mohammad Reza Mahdiani. Questions: <a href=\"mailto:support@yaaddi.com\">support@yaaddi.com</a>."),
 ]
 
+# iPhone wording of the answers that differ (the app shows the same text there).
+PRIVACY_DETAILS_IOS = {
+    "Where is my data stored?":
+     "In a private database on your device: courses, cards, review history, streaks, Coins, settings and any cover images or audio you add. It is never sent to us. We have no accounts, no advertising and no analytics or crash-reporting tools, and the app does not read advertising IDs or other device identifiers. A backup file is created only if you choose Backup &amp; restore, and you decide where it goes; it contains your courses and progress, so keep it as private as you would any personal file. If you back up your iPhone to iCloud or a computer, that backup can include this app&rsquo;s data; it is your own backup, governed by Apple&rsquo;s privacy policy.",
+    "What information do you collect?":
+     "None. Your learning data stays on your phone and the app does not send anything about you to us. The only network requests the app makes are the ones listed under &ldquo;Who else receives data?&rdquo; and, if a course you imported points to a picture on a web address, a request for that picture to that site. The app&rsquo;s own requests to GitHub and Apple use HTTPS.",
+    "Who else receives data?":
+     "GitHub (the Course Library and course update checks): it sees your IP address and which public course files you request, like any website. Apple (iPhone app update check): it handles the request under Apple&rsquo;s privacy policy. The apps you choose when you share or send an email (for example your email or messaging app): they receive only what you send and handle it under their own policies. Your phone&rsquo;s text-to-speech engine reads cards aloud on your device; the app sends it only the card text, and the engine is governed by Apple. We do not sell or share your data for advertising.",
+}
+
 
 def render_legal_hero(title: str, lead: str, cards: list[tuple[str, str, str]], updated: str) -> str:
     """Hero plus summary cards shared by the Privacy and Terms pages (one design for both)."""
@@ -625,9 +642,13 @@ def render_legal_hero(title: str, lead: str, cards: list[tuple[str, str, str]], 
 </div>"""
 
 
-def render_legal_details(items: list[tuple[str, str]], *, numbered: bool = False) -> str:
+def render_legal_details(items: list[tuple[str, str]], *, numbered: bool = False,
+                         ios: dict[str, str] | None = None) -> str:
+    ios = ios or {}
     return "\n".join(
-        f'    <details class="privacy-details"><summary>{f"{i}. " if numbered else ""}{q}</summary><p>{a}</p></details>'
+        f'    <details class="privacy-details"><summary>{f"{i}. " if numbered else ""}{q}</summary>'
+        + (f"<p><strong>Android:</strong> {a}</p><p><strong>iPhone:</strong> {ios[q]}</p>" if q in ios else f"<p>{a}</p>")
+        + "</details>"
         for i, (q, a) in enumerate(items, 1)
     )
 
@@ -644,7 +665,7 @@ def render_privacy_page(out_dir: Path) -> None:
         PRIVACY_CARDS,
         PRIVACY_UPDATED,
     )
-    details = render_legal_details(PRIVACY_DETAILS)
+    details = render_legal_details(PRIVACY_DETAILS, ios=PRIVACY_DETAILS_IOS)
     body = f'''{NAV.format(root_prefix="../", repo=GITHUB_REPO)}
 {hero}
 <main class="privacy-main" id="main">
@@ -869,6 +890,7 @@ IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 
 
 def copy_images(course_dir: Path, course: dict, out_dir: Path) -> None:
+    """Publishes the course cover; clears course["image"] when it cannot be, so no page links it."""
     dst = out_dir / "images" / course["slug"]
     dst.mkdir(parents=True, exist_ok=True)
     if course["image"]:
@@ -881,10 +903,23 @@ def copy_images(course_dir: Path, course: dict, out_dir: Path) -> None:
             or not src.resolve().is_relative_to(course_dir.resolve())
             or not src.is_file()
         ):
-            if src.exists() or src.is_symlink():
-                print(f"warning: {course['slug']}: cover {course['image']!r} not published (not an image inside the course)", file=sys.stderr)
+            print(f"warning: {course['slug']}: cover {course['image']!r} not published (not an image inside the course)", file=sys.stderr)
+            course["image"] = ""
             return
         shutil.copy2(src, dst / Path(course["image"]).name)
+
+
+def check_out_dir(out_dir: Path, courses_dir: Path) -> None:
+    """--out is deleted before building: refuse a folder that holds sources."""
+    out = out_dir.resolve()
+    tools = (REPO_ROOT / "tools").resolve()
+    if (
+        any(p.resolve().is_relative_to(out) for p in (REPO_ROOT, courses_dir, tools))
+        or out.is_relative_to(tools)
+        or (out / ".git").exists()
+        or (out / "meta.json").exists()
+    ):
+        raise SystemExit(f"--out {out_dir} holds sources and would be deleted; pick another folder")
 
 
 def main() -> None:
@@ -905,6 +940,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     out_dir = Path(args.out)
+    check_out_dir(out_dir, Path(args.courses_dir))
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True)

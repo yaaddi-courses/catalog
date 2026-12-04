@@ -55,7 +55,7 @@ def test_a_word_taught_in_its_own_or_an_earlier_deck_is_not_reported():
 
 
 def test_text_report_says_where_a_later_word_is_taught():
-    lines = cwc.find_undefined_references(CARDS, ledger(), UNIT_ORDER)
+    lines = [cwc.format_reference(f) for f in cwc.classify_chip_references(CARDS, ledger(), UNIT_ORDER)]
     goodbye = next(line for line in lines if '"Goodbye"' in line)
     assert "taught later" in goodbye
     assert "card 3" in goodbye

@@ -30,8 +30,13 @@ import sys
 from datetime import date
 from pathlib import Path
 
-# Paths whose changes are not "content": the version bookkeeping itself and the build output.
-NOT_CONTENT = {"meta.json", "source/meta.csv"}
+# Content is what reaches learners: source/ and the cover. These two under source/ are not: the
+# version bookkeeping itself and the dev-only build scripts. README, workflows and tools never count.
+NOT_CONTENT = ("source/meta.csv", "source/build/")
+
+
+def is_content(path: str) -> bool:
+    return path.startswith(("source/", "cover.")) and not path.startswith(NOT_CONTENT)
 
 
 def git(course: Path, *args: str) -> str:
@@ -56,7 +61,7 @@ def changed_paths(course: Path, base: str) -> list[str]:
     """Paths under the course folder that differ from `base` (committed or not, new files too), content only."""
     out = git(course, "diff", "--name-only", "--relative", base, "--", ".")
     out += git(course, "ls-files", "--others", "--exclude-standard", "--", ".")
-    return sorted({p for p in out.splitlines() if p not in NOT_CONTENT and not p.endswith((".zip", ".yaaddi"))})
+    return sorted({p for p in out.splitlines() if is_content(p)})
 
 
 def base_text(course: Path, base: str, rel: str) -> str | None:
@@ -98,7 +103,10 @@ def suggest_level(course: Path, base: str, changed: list[str]) -> str:
 
 
 def bump(version: str, level: str) -> str:
-    major, minor, patch = (int(x) for x in version.split("."))
+    try:
+        major, minor, patch = (int(x) for x in version.split("."))
+    except ValueError:
+        raise SystemExit(f"version {version!r} is not x.y.z: set the next version by hand") from None
     if level == "major":
         return f"{major + 1}.0.0"
     if level == "minor":

@@ -164,7 +164,7 @@ def fetch_meta(full_name: str, branch: str, attempts: int = 3) -> dict | None:
             if err.code == 404:
                 return None
             failure = err
-        except (urllib.error.URLError, TimeoutError) as err:
+        except (OSError, http.client.HTTPException) as err:  # also a connection dropped mid-body
             failure = err
         except ValueError:  # bad UTF-8 or JSON: the file itself is broken, retrying cannot help
             return None
@@ -260,6 +260,20 @@ def build_catalog(org: str, topic: str, token: str | None) -> list[dict]:
     return entries
 
 
+def check_not_shrunk(catalog: list[dict], out_path: Path) -> None:
+    """Refuses to replace the catalog with an empty one, or with one that lost more than half of
+    its courses: that is a GitHub glitch far more often than a real removal, and the app would
+    show an empty Course Library until someone noticed."""
+    try:
+        old = len(json.loads(out_path.read_text(encoding="utf-8")))
+    except (OSError, ValueError, TypeError):
+        old = 0
+    if not catalog or len(catalog) * 2 < old:
+        raise SystemExit(
+            f"refusing to write {len(catalog)} course(s) over {old}: pass --allow-shrink if courses were really removed"
+        )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--org", default=DEFAULT_ORG, help="GitHub organization to scan")
@@ -267,11 +281,14 @@ def main() -> None:
     parser.add_argument(
         "--out", default=str(REPO_ROOT / "catalog.json"), help="Output file path"
     )
+    parser.add_argument("--allow-shrink", action="store_true", help="write even if most courses disappeared")
     args = parser.parse_args()
 
     token = os.environ.get("GITHUB_TOKEN")
     catalog = build_catalog(args.org, args.topic, token)
     out_path = Path(args.out)
+    if not args.allow_shrink:
+        check_not_shrunk(catalog, out_path)
     out_path.write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Wrote {out_path} ({len(catalog)} course(s))")
 

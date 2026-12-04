@@ -4,9 +4,11 @@ name: Build and deploy course site
 # catalog.json changes (chained after rebuild-catalog.yml, since a push to
 # an individual course repo can't directly trigger a workflow living in
 # this repo) or this repo's own site tooling changes, plus manual dispatch.
-# A Rebuild catalog run that left catalog.json unchanged builds nothing (see
-# the "catalog changed?" step). A course's content change always reaches the
-# catalog: its version is bumped at push time, and the version is in catalog.json.
+# After a Rebuild catalog run, nothing is built when the live site already has
+# this catalog.json and tools/ (see the "changed since the last deploy?" step), so
+# a failed or cancelled build/deploy is retried by the next run. A course's content
+# change always reaches the catalog: its version is bumped at push time, and the
+# version is in catalog.json.
 # No generated HTML is ever committed — the build output is a throwaway CI
 # artifact. One-time manual step required: repo Settings -> Pages ->
 # Source = "GitHub Actions" (can't be set from a workflow file).
@@ -46,20 +48,21 @@ jobs:
       build: ${{ steps.gate.outputs.build }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # the "catalog changed?" step compares two commits
 
-      # The rebuild commits catalog.json only when it changed, so after a
-      # workflow_run the commit that run started from and the current main
-      # differ in catalog.json only if there is something new to publish.
-      - name: Catalog changed?
+      # The site carries a stamp of what it was built from (written below). Comparing
+      # with the LIVE stamp, not with the commit the triggering run started from,
+      # means a deploy that failed or was cancelled is tried again. A stamp that
+      # cannot be fetched also builds.
+      - name: Changed since the last deploy?
         id: gate
         env:
           EVENT: ${{ github.event_name }}
-          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          if [ "$EVENT" = "workflow_run" ] && git diff --quiet "$RUN_SHA" HEAD -- catalog.json; then
-            echo "catalog.json unchanged by the rebuild: nothing to deploy"
+          git rev-parse HEAD:catalog.json HEAD:tools > /tmp/stamp.txt
+          if [ "$EVENT" = "workflow_run" ] \
+             && curl -fsS "https://courses.yaaddi.com/deployed-stamp.txt?run=$GITHUB_RUN_ID" -o /tmp/live.txt \
+             && cmp -s /tmp/stamp.txt /tmp/live.txt; then
+            echo "the live site already has this catalog: nothing to deploy"
             echo "build=false" >> "$GITHUB_OUTPUT"
           else
             echo "build=true" >> "$GITHUB_OUTPUT"
@@ -112,7 +115,9 @@ jobs:
 
       - name: Build site
         if: steps.gate.outputs.build == 'true'
-        run: python tools/build_site.py --out _site --courses-dir /tmp/courses
+        run: |
+          python tools/build_site.py --out _site --courses-dir /tmp/courses
+          cp /tmp/stamp.txt _site/deployed-stamp.txt
 
       - uses: actions/upload-pages-artifact@v3
         if: steps.gate.outputs.build == 'true'

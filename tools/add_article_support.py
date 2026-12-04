@@ -95,7 +95,9 @@ def read_text(path):
 
 
 def write_text(path, text):
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
+    with open(path, "rb") as f:
+        eol = "\r\n" if b"\r\n" in f.read() else "\n"  # keep the file's line endings
+    with open(path, "w", encoding="utf-8", newline=eol) as f:
         f.write(text)
 
 

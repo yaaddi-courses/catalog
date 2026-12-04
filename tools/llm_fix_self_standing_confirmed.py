@@ -27,7 +27,7 @@ import argparse
 import os
 
 import llm_common
-from llm_common import DEFAULT_MODEL, LlmFailures, coerce_str, extract_json_array, rewrite_problem, write_dict_csv
+from llm_common import DEFAULT_MODEL, LlmFailures, coerce_str, extract_json_array, keep_original_options, rewrite_problem, write_dict_csv
 
 BATCH_SIZE_DEFAULT = 3
 
@@ -124,6 +124,7 @@ def fix_course(course_dir, card_ids, model, batch_size, failures=None):
         parsed = extract_json_array(raw)
         if not parsed:
             print(f"    batch {i}-{i+len(batch_ids)}: could not parse model output, skipping")
+            skipped.extend(batch_ids)
             continue
 
         result_by_id = {str(item.get("card_id")): item for item in parsed if isinstance(item, dict)}
@@ -134,7 +135,7 @@ def fix_course(course_dir, card_ids, model, batch_size, failures=None):
                 continue
             card = cards_by_id[cid]
             new_prompt = coerce_str(result.get("prompt"))
-            new_options = coerce_str(result.get("options"), "|")
+            new_options = keep_original_options(card, coerce_str(result.get("options"), "|"))
             if rewrite_problem(card, new_prompt, new_options):
                 skipped.append(cid)
                 continue
@@ -179,7 +180,9 @@ def read_card_list(path):
             if len(parts) != 2 or not all(parts):
                 print(f"  WARNING: skipping line {n} (expected course|card_id): {line[:80]!r}")
                 continue
-            by_course.setdefault(parts[0], []).append(parts[1])
+            ids = by_course.setdefault(parts[0], [])
+            if parts[1] not in ids:
+                ids.append(parts[1])
     return by_course
 
 

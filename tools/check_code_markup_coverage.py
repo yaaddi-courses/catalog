@@ -32,6 +32,7 @@ Usage:
     python tools/check_code_markup_coverage.py --all --fix
 """
 import argparse
+import builtins
 import csv
 import os
 import re
@@ -170,6 +171,21 @@ BLANK_IS_CODE_CONTEXT_RE = re.compile(
 # looks like code).
 BARE_CODE_TOKEN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]*(\(\))?$|^[!=<>]=?$|^-?\d+(\.\d+)?$")
 
+# English spellings that only look like code: "option(s)" / "answer(s)" (a builtin such as len(s)
+# is still a call), and "add -s" / "the suffix -d".
+PLURAL_RE = re.compile(r"([A-Za-z]{3,})\((?:s|es)\)")
+SUFFIX_CONTEXT_RE = re.compile(
+    r"\b(add|adds|adding|added|suffix|suffixes|ending|endings|ends? (?:in|with)|takes?)\s+$", re.I
+)
+
+
+def is_english(kind, matched, before):
+    if kind == "call":
+        plural = PLURAL_RE.fullmatch(matched)
+        return bool(plural) and not hasattr(builtins, plural.group(1))
+    return kind == "flag" and matched in ("-s", "-d") and bool(SUFFIX_CONTEXT_RE.search(before))
+
+
 def find_inline_candidates(text):
     if not text:
         return []
@@ -182,7 +198,7 @@ def find_inline_candidates(text):
     seen_spans = []
     for kind, pattern in INLINE_PATTERNS:
         for m in pattern.finditer(text):
-            if inside_backticks(m.start()):
+            if inside_backticks(m.start()) or is_english(kind, m.group(), text[: m.start()]):
                 continue
             if any(not (m.end() <= s or m.start() >= e) for s, e in seen_spans):
                 continue
@@ -336,7 +352,10 @@ def check_or_fix_course(course_dir, do_fix):
         return None
     with open(cards_path, encoding="utf-8-sig", newline="") as f:
         rows = list(csv.reader(f))
-    header = rows[0]
+    header = rows[0] if rows else []
+    missing = [name for name in ("id", "type", "prompt") if name not in header]
+    if missing:
+        raise ValueError(f"{cards_path} cannot be checked: no {'/'.join(missing)} column")
     field_idx = {name: header.index(name) for name in CHECKED_FIELDS if name in header}
     id_idx = header.index("id")
     type_idx = header.index("type")
@@ -362,8 +381,6 @@ def check_or_fix_course(course_dir, do_fix):
                 new_text, fixes = fix_text(text)
             if fixes:
                 all_fixes.append((cid, field, fixes, text, new_text))
-                if do_fix:
-                    row[idx] = new_text
 
     if do_fix and all_fixes:
         with open(cards_path, "rb") as f:
@@ -401,8 +418,14 @@ def main():
         sys.exit(1)
 
     total = 0
+    failed = False
     for course_dir in course_dirs:
-        results = check_or_fix_course(course_dir, args.fix)
+        try:
+            results = check_or_fix_course(course_dir, args.fix)
+        except ValueError as err:  # one broken file must not stop the other courses
+            print(f"ERROR: {err}")
+            failed = True
+            continue
         if results is None:
             continue
         name = os.path.basename(os.path.normpath(course_dir))
@@ -420,7 +443,7 @@ def main():
     verb = "fixed" if args.fix else "candidates"
     print(f"\nTOTAL {verb} across {len(course_dirs)} course(s): {total}")
     # Same convention as mark_code_terms.py: candidates left unfixed fail the run.
-    sys.exit(0 if args.fix or total == 0 else 1)
+    sys.exit(1 if failed or (total and not args.fix) else 0)
 
 
 if __name__ == "__main__":
