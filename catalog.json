@@ -162,6 +162,25 @@
     "updated": "2026-11-24"
   },
   {
+    "repo": "yaaddi-courses/excel",
+    "branch": "main",
+    "title": "Microsoft Excel",
+    "description": "Master Microsoft Excel from grid basics and essential formulas to XLOOKUP, dynamic arrays, charts, PivotTables, Power Query, Copilot, and Python in Excel. For general AI prompting habits, see AI at Work; for Python fundamentals, see Python…",
+    "file": "excel.yaaddi",
+    "id": "4a9e2c81b703",
+    "image": "cover.png",
+    "version": "0.1.0",
+    "tags": [
+      "excel",
+      "spreadsheets",
+      "data-analysis",
+      "productivity",
+      "beginner"
+    ],
+    "yaaddiFile": "excel.yaaddi",
+    "updated": "2026-12-02"
+  },
+  {
     "repo": "yaaddi-courses/fix-common-english-mistakes",
     "branch": "main",
     "title": "Fix Common English Mistakes",
@@ -465,6 +484,25 @@
     "updated": "2026-11-14"
   },
   {
+    "repo": "yaaddi-courses/sql",
+    "branch": "main",
+    "title": "SQL Fundamentals",
+    "description": "Master SQL from querying tables, filtering, aggregations, and JOINs to CTEs, window functions, schema design, and transactions. For spreadsheet analysis, see Microsoft Excel.",
+    "file": "sql.yaaddi",
+    "id": "9c3f7a14d820",
+    "image": "cover.png",
+    "version": "0.1.0",
+    "tags": [
+      "sql",
+      "databases",
+      "data-analysis",
+      "backend",
+      "beginner"
+    ],
+    "yaaddiFile": "sql.yaaddi",
+    "updated": "2026-12-02"
+  },
+  {
     "repo": "yaaddi-courses/testing-in-software-engineering",
     "branch": "main",
     "title": "Testing in Software Engineering",
@@ -523,6 +561,25 @@
     "yaaddiFile": "us-citizenship-civics-test.yaaddi",
     "deckCount": 16,
     "updated": "2026-11-24"
+  },
+  {
+    "repo": "yaaddi-courses/wilderness-survival",
+    "branch": "main",
+    "title": "Survival in Difficult Environments",
+    "description": "Learn the core principles of wilderness survival across extreme cold, high altitude, deserts, jungles, and coasts — priorities, shelter, water treatment, fire craft, thermal emergencies, navigation, and rescue signaling. For general map…",
+    "file": "wilderness-survival.yaaddi",
+    "id": "7e4b2c91a638",
+    "image": "cover.png",
+    "version": "0.1.0",
+    "tags": [
+      "survival",
+      "wilderness",
+      "outdoors",
+      "emergency",
+      "navigation"
+    ],
+    "yaaddiFile": "wilderness-survival.yaaddi",
+    "updated": "2026-12-06"
   },
   {
     "repo": "yaaddi-courses/world-geography",
