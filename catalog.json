@@ -222,6 +222,26 @@
     "updated": "2026-11-24"
   },
   {
+    "repo": "yaaddi-courses/general-knowledge",
+    "branch": "main",
+    "title": "General Knowledge in Pictures",
+    "description": "Test your general knowledge with pictures: world landmarks, animals and space, and more topics to come. Each card shows a picture and asks one very short question. Educational study material only.",
+    "file": "general-knowledge.yaaddi",
+    "id": "ab0c3b14359b",
+    "image": "cover.png",
+    "version": "0.1.0",
+    "tags": [
+      "general-knowledge",
+      "trivia",
+      "landmarks",
+      "animals",
+      "space",
+      "pictures"
+    ],
+    "yaaddiFile": "general-knowledge.yaaddi",
+    "updated": "2026-12-17"
+  },
+  {
     "repo": "yaaddi-courses/git",
     "branch": "main",
     "title": "Git",
