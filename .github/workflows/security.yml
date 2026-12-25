@@ -58,7 +58,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pip-audit==2.10.1
-      - run: pip-audit -r requirements.txt -r requirements-media.txt
+      # CVE-2026-137940 (Pillow ImageMath crash) is ignored: fixed in 13.1.0, not published yet, and the
+      # media tools do not use ImageMath. Remove the ignore once requirements-media.txt pins 13.1.0.
+      - run: pip-audit -r requirements.txt -r requirements-media.txt --ignore-vuln CVE-2026-137940
 
   gitleaks:
     name: Secret scan
