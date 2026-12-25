@@ -203,6 +203,28 @@
     "updated": "2026-12-02"
   },
   {
+    "repo": "yaaddi-courses/first-english-words",
+    "branch": "main",
+    "title": "First English Words",
+    "description": "Learn your first English words from pictures and sound. You do not need to read: just listen, look and tap.",
+    "file": "first-english-words.yaaddi",
+    "id": "4e2af46123c3",
+    "image": "cover.png",
+    "version": "0.2.0",
+    "tags": [
+      "english",
+      "beginner",
+      "vocabulary",
+      "pictures"
+    ],
+    "language": "en",
+    "titleTranslations": {
+      "fa": "اولین واژه‌های انگلیسی"
+    },
+    "yaaddiFile": "first-english-words.yaaddi",
+    "updated": "2026-12-22"
+  },
+  {
     "repo": "yaaddi-courses/fix-common-english-mistakes",
     "branch": "main",
     "title": "Fix Common English Mistakes",
