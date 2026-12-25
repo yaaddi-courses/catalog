@@ -7,7 +7,7 @@
     "file": "ai-at-work.zip",
     "id": "b3f60a1c9d27",
     "image": "cover.png",
-    "version": "1.1.3",
+    "version": "1.2.0",
     "tags": [
       "ai",
       "productivity",
@@ -16,7 +16,7 @@
     ],
     "yaaddiFile": "ai-at-work.yaaddi",
     "deckCount": 25,
-    "updated": "2026-11-14"
+    "updated": "2026-12-25"
   },
   {
     "repo": "yaaddi-courses/ai-model-optimization",
@@ -26,7 +26,7 @@
     "file": "ai-model-optimization.zip",
     "id": "e87e69818348",
     "image": "cover.png",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "tags": [
       "ai",
       "machine-learning",
@@ -37,7 +37,7 @@
     ],
     "yaaddiFile": "ai-model-optimization.yaaddi",
     "deckCount": 32,
-    "updated": "2026-12-03"
+    "updated": "2026-12-25"
   },
   {
     "repo": "yaaddi-courses/concurrency-in-python",
@@ -47,7 +47,7 @@
     "file": "concurrency-in-python.zip",
     "id": "bc6e15fab0b0",
     "image": "cover.png",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "tags": [
       "python",
       "concurrency",
@@ -57,7 +57,7 @@
     ],
     "yaaddiFile": "concurrency-in-python.yaaddi",
     "deckCount": 85,
-    "updated": "2026-12-03"
+    "updated": "2026-12-25"
   },
   {
     "repo": "yaaddi-courses/day-trading-plan",
@@ -67,7 +67,7 @@
     "file": "day-trading-plan.zip",
     "id": "76c5271fd522",
     "image": "cover.png",
-    "version": "1.1.3",
+    "version": "1.2.0",
     "tags": [
       "trading",
       "finance",
@@ -76,7 +76,7 @@
     ],
     "yaaddiFile": "day-trading-plan.yaaddi",
     "deckCount": 29,
-    "updated": "2026-11-14"
+    "updated": "2026-12-25"
   },
   {
     "repo": "yaaddi-courses/docker-and-containers",
@@ -86,7 +86,7 @@
     "file": "docker-and-containers.zip",
     "id": "90b010fdf19a",
     "image": "cover.png",
-    "version": "1.1.8",
+    "version": "1.2.0",
     "tags": [
       "docker",
       "devops",
@@ -95,7 +95,7 @@
     ],
     "yaaddiFile": "docker-and-containers.yaaddi",
     "deckCount": 45,
-    "updated": "2026-12-03"
+    "updated": "2026-12-25"
   },
   {
     "repo": "yaaddi-courses/effective-vibecoding",
@@ -105,7 +105,7 @@
     "file": "effective-vibecoding.zip",
     "id": "241d8884a6f3",
     "image": "cover.png",
-    "version": "1.1.6",
+    "version": "1.2.0",
     "tags": [
       "ai",
       "programming",
@@ -114,7 +114,7 @@
     ],
     "yaaddiFile": "effective-vibecoding.yaaddi",
     "deckCount": 28,
-    "updated": "2026-11-12"
+    "updated": "2026-12-25"
   },
   {
     "repo": "yaaddi-courses/emotional-intelligence",
