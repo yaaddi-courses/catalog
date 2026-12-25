@@ -42,6 +42,11 @@ def ocr():
     return _OCR
 
 
+def squash(text: str) -> str:
+    """Lower case without spaces: the OCR often drops them ("Picka courseto continue")."""
+    return "".join(text.split()).lower()
+
+
 def default_adb() -> str:
     sdk = os.environ.get("ANDROID_HOME") or os.path.join(os.environ.get("LOCALAPPDATA", ""), "Android", "Sdk")
     return str(Path(sdk) / "platform-tools" / ("adb.exe" if os.name == "nt" else "adb"))
@@ -77,13 +82,13 @@ class Device:
 
     def find_center(self, text: str, top: bool = False, screen=None) -> tuple[int, int] | None:
         screen = screen if screen is not None else self.read_screen()
-        hits = [c for t, c in screen if t.strip().lower() == text.lower()]
+        hits = [c for t, c in screen if squash(t) == squash(text)]
         # Default: lowest on screen (the tab bar / a bottom button); top=True: highest.
         return (min if top else max)(hits, key=lambda c: c[1], default=None)
 
     def has_text(self, text: str, screen=None) -> bool:
         screen = screen if screen is not None else self.read_screen()
-        return any(text.lower() in t.lower() for t, _ in screen)
+        return any(squash(text) in squash(t) for t, _ in screen)
 
     def tap(self, x: int, y: int) -> None:
         self.run("shell", "input", "tap", str(x), str(y))

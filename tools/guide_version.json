@@ -1,7 +1,19 @@
 {
-  "app_version": "1.1.0",
-  "verified": "2026-10-09",
+  "app_version": "1.3.0",
+  "verified": "2026-12-24",
   "releases": [
+    {
+      "version": "1.3.0",
+      "date": "2026-12-24",
+      "items": [
+        "Open courses straight from links, or from files sent to you; large files now show progress.",
+        "Share courses, and find ones in your language first.",
+        "Picture and sound answers, including picture questions in \"Test yourself\".",
+        "Remove pictures and sounds in the card editor.",
+        "Updates and restores are safer: Yaaddi asks before removing any card.",
+        "Easier to use with screen readers and large text, plus many fixes."
+      ]
+    },
     {
       "version": "1.1.0",
       "date": "2026-10-09",

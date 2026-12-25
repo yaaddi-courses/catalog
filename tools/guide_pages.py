@@ -68,7 +68,8 @@ GUIDE_SECTIONS = [
     ("courses", "Find and install courses",
      "<p>On the Learn tab, tap the shop icon to open the <strong>Course Library</strong>. Search, pick a course and tap "
      "<strong>Install</strong>. The Library needs internet; installed courses work offline. Use <strong>Check for updates</strong> "
-     "to get newer versions of the courses you have. Details are on the <a href=\"../help/index.html\">course install and update page</a>.</p>",
+     "to get newer versions of the courses you have. You can also open a course from a link "
+     "(<strong>Add from link</strong>) or from a <code>.yaaddi</code> file someone sent you, and share a course with the share icon. Details are on the <a href=\"../help/index.html\">course install and update page</a>.</p>",
      "library.png"),
     ("courses-list", "Your course list",
      "<p>Every installed course is listed on the Learn tab. Use <strong>Find a course</strong> to search, and the three-dot menu on a "
@@ -87,7 +88,8 @@ GUIDE_SECTIONS = [
      "<p>The <strong>Stats</strong> tab shows a calendar of the days you studied, plus totals, accuracy and charts over time. "
      "Tap <strong>Share progress</strong> to send a progress card to a friend.</p>", "stats.png"),
     ("exams", "Test yourself",
-     "<p>On a course's path, <strong>Test yourself</strong> starts an exam for that course.</p>", None),
+     "<p>On a course's path, <strong>Test yourself</strong> starts an exam for that course. "
+     "Picture courses ask picture questions too.</p>", None),
     ("settings", "Make it yours",
      "<p>In <strong>Settings</strong> you can choose light, dark or system appearance, turn sound effects and animations on or off, "
      "change the text size, and set a daily study reminder. Reminders stay on your phone.</p>", "settings.png"),

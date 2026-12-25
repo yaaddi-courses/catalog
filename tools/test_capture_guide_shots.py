@@ -46,3 +46,10 @@ def test_a_device_of_another_size_is_refused(monkeypatch):
         cgs.check_device_size(dev, [1080, 2400])
     monkeypatch.setattr(dev, "run", lambda *a, **k: "Physical size: 1080x2400\n")
     cgs.check_device_size(dev, [1080, 2400])
+
+
+def test_text_matches_when_the_ocr_drops_spaces():
+    dev = cgs.Device("adb", None)
+    screen = [("Picka courseto continue", (1, 2)), ("Testyourself", (3, 4))]
+    assert dev.has_text("Pick a course to continue", screen)
+    assert dev.find_center("Test yourself", screen=screen) == (3, 4)
