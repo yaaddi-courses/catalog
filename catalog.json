@@ -124,7 +124,7 @@
     "file": "emotional-intelligence.zip",
     "id": "d29883f5a134",
     "image": "cover.png",
-    "version": "1.1.4",
+    "version": "1.1.5",
     "tags": [
       "emotional-intelligence",
       "self-improvement",
@@ -133,7 +133,7 @@
     ],
     "yaaddiFile": "emotional-intelligence.yaaddi",
     "deckCount": 41,
-    "updated": "2026-11-13"
+    "updated": "2026-12-25"
   },
   {
     "repo": "yaaddi-courses/english-for-farsi-speakers",
@@ -232,7 +232,7 @@
     "file": "fix-common-english-mistakes.zip",
     "id": "c7a2e9d41b58",
     "image": "cover.png",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "tags": [
       "english",
       "grammar",
@@ -241,7 +241,7 @@
     ],
     "yaaddiFile": "fix-common-english-mistakes.yaaddi",
     "deckCount": 20,
-    "updated": "2026-11-24"
+    "updated": "2026-12-25"
   },
   {
     "repo": "yaaddi-courses/general-knowledge",
