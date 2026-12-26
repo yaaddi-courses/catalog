@@ -165,11 +165,11 @@
     "repo": "yaaddi-courses/english-idioms",
     "branch": "main",
     "title": "English Idioms",
-    "description": "Master everyday and workplace English idioms — moods, time, money, decisions, relationships, setbacks, teamwork, and register — so you understand what native speakers really mean and use idioms naturally. For grammar and commonly mangled…",
+    "description": "Master everyday and workplace English idioms — moods, time, money, decisions, relationships, setbacks, and teamwork — so you understand what native speakers really mean and use idioms naturally. For grammar and commonly mangled sayings…",
     "file": "english-idioms.yaaddi",
     "id": "a4d8e2c61f93",
     "image": "cover.png",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "tags": [
       "english",
       "idioms",
@@ -181,7 +181,7 @@
     ],
     "yaaddiFile": "english-idioms.yaaddi",
     "deckCount": 14,
-    "updated": "2026-12-11"
+    "updated": "2026-12-25"
   },
   {
     "repo": "yaaddi-courses/excel",
