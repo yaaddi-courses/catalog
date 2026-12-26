@@ -515,7 +515,7 @@
     "file": "small-business-marketing.yaaddi",
     "id": "7c4e19a2b6d3",
     "image": "cover.png",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "tags": [
       "marketing",
       "small-business",
@@ -525,7 +525,7 @@
     ],
     "yaaddiFile": "small-business-marketing.yaaddi",
     "deckCount": 30,
-    "updated": "2026-12-24"
+    "updated": "2026-12-26"
   },
   {
     "repo": "yaaddi-courses/soft-skills-at-work",
