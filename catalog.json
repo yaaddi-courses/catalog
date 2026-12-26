@@ -508,6 +508,26 @@
     "updated": "2026-12-25"
   },
   {
+    "repo": "yaaddi-courses/small-business-marketing",
+    "branch": "main",
+    "title": "Marketing for Small Business",
+    "description": "How marketing works today when you run a small business: know your customer, shape your message, get found in search and AI answers, use social, email and ads, and measure what works. No marketing background needed.",
+    "file": "small-business-marketing.yaaddi",
+    "id": "7c4e19a2b6d3",
+    "image": "cover.png",
+    "version": "1.0.0",
+    "tags": [
+      "marketing",
+      "small-business",
+      "social-media",
+      "seo",
+      "beginner"
+    ],
+    "yaaddiFile": "small-business-marketing.yaaddi",
+    "deckCount": 30,
+    "updated": "2026-12-24"
+  },
+  {
     "repo": "yaaddi-courses/soft-skills-at-work",
     "branch": "main",
     "title": "Soft Skills for Work",
