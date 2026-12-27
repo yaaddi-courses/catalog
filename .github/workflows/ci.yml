@@ -27,7 +27,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: pip install -r requirements.txt
+      # Pillow: one test draws pictures; its version is pinned in requirements-media.txt.
+      - run: pip install -r requirements.txt Pillow -c requirements-media.txt
 
       # Some tests load the shared validate_course.py from a course repo (each course
       # repo carries its own copy; the catalog repo has none). Public repos, no token.
