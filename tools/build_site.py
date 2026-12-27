@@ -66,6 +66,7 @@ INDEX_DESCRIPTION = (
 )
 # Same id as the app's own store link (app repo: src/config/settings.ts).
 PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.yaaddi.app"
+APP_STORE_URL = "https://apps.apple.com/app/id6839473485"
 # Picture shown when a page without its own cover is shared (site_assets/img).
 SHARE_IMAGE = "assets/img/icon-512.png"
 GITHUB_REPO = "mohammad-reza-mahdiani/yaaddi"
@@ -172,6 +173,7 @@ def build_course_data(course_dir: Path) -> dict:
         "card_count": total_non_preview,
         "main_count": role_counts.get("main", 0),
         "practice_count": role_counts.get("exercise", 0),
+        "exam_count": role_counts.get("exam", 0),
         "type_counts": dict(sorted(type_counts.items(), key=lambda kv: -kv[1])),
         "image_coverage_pct": image_coverage_pct,
         "example_cards": example_cards,
@@ -293,7 +295,7 @@ def page_head(*, title: str, description: str, path: str, asset_prefix: str,
     )
 
 
-PLAY_LINK = f'<a class="play-button" href="{PLAY_STORE_URL}" target="_blank" rel="noopener">Get Yaaddi on Google Play</a>'
+PLAY_LINK = f'<a class="play-button" href="{PLAY_STORE_URL}" target="_blank" rel="noopener">Get Yaaddi on Google Play</a> <a class="play-button" href="{APP_STORE_URL}" target="_blank" rel="noopener">Get Yaaddi on the App Store</a>'
 
 PAGE_TAIL = f"""
 <footer class="site-footer">
@@ -348,7 +350,7 @@ def render_course_card_html(c: dict) -> str:
             <div class="course-stats">
               <span>{c["deck_count"]} {plural(c["deck_count"], "deck")}</span>
               <span>&middot;</span>
-              <span title="{c["main_count"]} main + {c["practice_count"]} practice — one-time intro preview cards not counted">{c["card_count"]} {plural(c["card_count"], "card")}</span>
+              <span title="{c["main_count"]} main + {c["practice_count"]} practice{f' + {c["exam_count"]} exam' if c["exam_count"] else ""} — one-time intro preview cards not counted">{c["card_count"]} {plural(c["card_count"], "card")}</span>
             </div>
           </div>
         </a>'''
@@ -742,9 +744,9 @@ def render_help_page(out_dir: Path) -> None:
     <p>Yaaddi is a free spaced-repetition learning app —
     <a href="{PLAY_STORE_URL}" target="_blank" rel="noopener">get it on Google Play</a>. You install courses
     from this catalog inside the app's own <strong>Course Library</strong>
-    screen — this website is just a preview, so you can see what's inside a
-    course before you commit to it. Installing itself always happens
-    in-app, never from this site.</p>
+    screen, or open a course page here and tap <strong>Open in Yaaddi</strong>
+    (or download its <code>.yaaddi</code> file and open it in the app). Course pages
+    also let you see what's inside a course before you commit to it.</p>
   </section>
 
   <section class="section">

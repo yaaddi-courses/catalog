@@ -171,3 +171,21 @@ def test_contribute_and_help_describe_the_course_template_workflow(tmp_path):
     assert "validate_course.py . --source" in contribute
     assert "&lt;name&gt;/source/" not in contribute and "validate-courses" not in contribute
     assert "same open-source repo" not in help_page and "straight from this repo" not in help_page
+
+
+def test_help_page_mentions_open_in_yaaddi_and_not_the_old_never_from_the_site_claim(tmp_path):
+    build_site.render_help_page(tmp_path)
+    help_page = (tmp_path / "help" / "index.html").read_text(encoding="utf-8")
+    assert "Open in Yaaddi" in help_page and "never from this site" not in help_page
+
+
+def test_card_count_tooltip_includes_exam_cards():
+    course = {"slug": "s", "title": "T", "description": "d", "language": "en", "tags": [], "deck_count": 1, "image": "",
+              "main_count": 2, "practice_count": 3, "exam_count": 4, "card_count": 9}
+    assert "2 main + 3 practice + 4 exam" in build_site.render_course_card_html(course)
+
+
+def test_course_page_offers_both_stores(tmp_path):
+    """A shared course link reaches iPhone owners too."""
+    assert build_site.APP_STORE_URL in build_site.PLAY_LINK
+    assert build_site.PLAY_STORE_URL in build_site.PLAY_LINK

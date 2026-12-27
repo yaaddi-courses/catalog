@@ -33,3 +33,5 @@ english_grammar_report.txt
 # as git submodule links — this rule exists specifically so that never
 # recurs; see git history around the "--amend" commit.)
 .claude/
+# Machine-specific tool paths.
+tools/image_batch_path.local.txt

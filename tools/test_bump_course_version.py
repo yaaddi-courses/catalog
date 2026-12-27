@@ -190,3 +190,12 @@ def test_a_course_that_was_never_pushed_is_left_alone(tmp_path):
     (tmp_path / "meta.json").write_text(json.dumps({"version": "0.1.0"}), encoding="utf-8")
     run(tmp_path, "init", "-q")
     assert bump.main([str(tmp_path), "--check"]) == 0
+
+
+def test_a_meta_csv_saved_with_a_bom_is_bumped_and_keeps_its_bom(course):
+    (course / "source" / "meta.csv").write_bytes("﻿version,slug\n1.0.0,c\n".encode("utf-8"))
+    run(course, "commit", "-qam", "bom")
+    edit(course, "cards.csv", CARDS.replace("hello", "hi"))
+    assert bump.main([str(course), "--skip-build", "--note", "Fixed a typo."]) == 0
+    raw = (course / "source" / "meta.csv").read_bytes()
+    assert raw.startswith(b"\xef\xbb\xbf") and raw.decode("utf-8-sig").splitlines()[:2] == ["version,slug", "1.0.1,c"]

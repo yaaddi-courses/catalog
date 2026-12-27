@@ -79,3 +79,19 @@ When a learner updates a course, the app matches the new file to what is install
 | Change only `version` | An update is offered whenever the string differs from the installed one. It is a plain string compare, not semver, so `1.10.0` versus `1.9.0` is simply "different". Always bump it upward and add a `changelog` line to `meta.json`. |
 
 So: **an `id` never changes once the course is published**, and the review tool should be pointed at the ids before a release. A new course can use any ids it likes until it is published.
+
+## Official signs and manual images: never redraw with AI (owner, 2026-12-23)
+
+For exam-prep courses built from an official manual or government source (citizenship tests,
+driving licence and road signs, and any similar course): **do not redraw, regenerate, restyle or
+"improve" with AI any sign, symbol, diagram or picture taken from the manual or official source.**
+This includes road signs, road markings, flags, coats of arms, official symbols, manual diagrams and
+historical photos. A learner is tested on the official version, and an AI copy can change a shape,
+colour, number or detail.
+
+- If one looks bad, get a better copy from the same official or licensed source, or fix it without
+  changing its content (crop, trim a border, resize). If neither works, keep it and tell the owner.
+- AI may still make purely decorative art for these courses (course cover, unit pictures) that
+  was not taken from the manual and does not stand in for an official sign or symbol.
+- Applies today to `canadian-citizenship`, `us-citizenship-civics-test`,
+  `ontario-g1-drivers-licence` and `us-road-signs`.

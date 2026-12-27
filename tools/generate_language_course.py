@@ -105,11 +105,11 @@ Usage:
         [--seed 0] [--generate-images] [--force]
 
 --generate-images additionally generates one 256x256 deck-cover image per
-unit via this machine's local FLUX.1-schnell server (see the generate-image
+unit via this machine's local FLUX.2 klein model in ComfyUI (see the generate-image
 skill / the "Image generator and tts" project), written to
 source/images/deck<N>.png and filled into units.csv's own `image` column.
 Off by default — needs that server running locally, and each image takes
-roughly 1-2 minutes, one at a time (never concurrently). Safe to re-run: a
+roughly 10-20 seconds, one at a time (never concurrently). Safe to re-run: a
 deck whose image file already exists on disk is skipped, not regenerated.
 
 Writes <course-folder>/source/units.csv, source/cards.csv, and
@@ -127,7 +127,7 @@ tooling (see the app's "narration/pronunciation audio" notes) can
 batch this the same way the original hand-authored course's audio was made.
 
 Pure Python stdlib, matching this repo's other tools — --generate-images
-talks to the local FLUX server over plain HTTP via urllib, no extra
+checks the local ComfyUI server over plain HTTP via urllib and runs the generate-image skill's batch script, no extra
 dependency (e.g. `requests`) added just for this.
 """
 from __future__ import annotations
@@ -139,7 +139,9 @@ import os
 import random
 import re
 import shutil
+import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -147,14 +149,17 @@ from pathlib import Path
 
 from csv_io import write_dict_csv
 
-# Local FLUX.1-schnell image server (see the `generate-image` skill / the
-# "Image generator and tts" project's API_USAGE.md) — used only when
-# --generate-images is passed. Never called concurrently: each request
-# takes 1-2 minutes at 256x256 and the server has no request queue of its
-# own, so cover images are generated one unit at a time, in sequence.
-FLUX_HEALTH_URL = "http://127.0.0.1:8881/health"
-FLUX_GENERATE_URL = "http://127.0.0.1:8881/generate"
-FLUX_TIMEOUT_SECONDS = 300
+# Local image generation (FLUX.2 klein through ComfyUI, driven by the
+# `generate-image` skill's batch_generate.py) — used only when
+# --generate-images is passed. Cover images are generated one unit at a
+# time, in sequence (one GPU, never concurrent), about 10-20 s each.
+# Both settings can be overridden from the environment.
+COMFY_URL = os.environ.get("YAADDI_COMFY", "http://127.0.0.1:8188")
+# YAADDI_IMAGE_BATCH, or else the path written in the (gitignored) file below.
+_IMAGE_BATCH_FILE = Path(__file__).with_name("image_batch_path.local.txt")
+IMAGE_BATCH_SCRIPT = Path(os.environ.get("YAADDI_IMAGE_BATCH") or (
+    _IMAGE_BATCH_FILE.read_text(encoding="utf-8").strip() if _IMAGE_BATCH_FILE.exists() else "batch_generate.py"))
+IMAGE_TIMEOUT_SECONDS = 900
 
 # How many base-language glosses (beyond the row's own correct one) are
 # drawn as distractors for each "meaning" multiple_choice card — capped at
@@ -180,10 +185,10 @@ MAX_TOTAL_WORDS = 10
 # target_word/base_gloss containing one would silently split into extra options.
 OPTION_DELIMITERS = ("|", "↔", "~")
 # How to start the local image server, shown when it is not reachable. Set
-# YAADDI_FLUX_START to the exact command on your machine.
-FLUX_START_HINT = os.environ.get(
-    "YAADDI_FLUX_START",
-    "the image generator's scripts/start_servers.ps1 -Servers flux (see the generate-image skill)",
+# YAADDI_IMAGE_START to the exact command on your machine.
+IMAGE_START_HINT = os.environ.get(
+    "YAADDI_IMAGE_START",
+    "start ComfyUI with the FLUX.2 klein model files (see the generate-image skill, step 2)",
 )
 
 
@@ -289,43 +294,39 @@ def deck_cover_prompt(deck_title: str) -> str:
     )
 
 
-def _flux_server_ready() -> bool:
+def _image_server_ready() -> bool:
     try:
-        with urllib.request.urlopen(FLUX_HEALTH_URL, timeout=5) as resp:  # nosec B310  # URL is a fixed constant / operator config, not user input
-            data = json.loads(resp.read().decode("utf-8"))
-            return bool(data.get("model_loaded"))
+        with urllib.request.urlopen(COMFY_URL + "/system_stats", timeout=5):  # nosec B310  # URL is operator config (env var), not user input
+            return True
     except (urllib.error.URLError, OSError, ValueError):
         return False
 
 
 def generate_deck_cover(deck_title: str, output_path: Path) -> None:
-    """Generates one 256x256 deck-cover image via the local FLUX server and
-    saves it to `output_path`. Raises RuntimeError with an actionable
-    message if the server isn't running — never silently skips, since a
-    caller that asked for images wants to know why one is missing."""
-    if not _flux_server_ready():
+    """Generates one 256x256 deck-cover image (FLUX.2 klein via ComfyUI, using
+    the generate-image skill's batch script) and saves it to `output_path`.
+    Raises RuntimeError with an actionable message if the server isn't
+    running or the job fails — never silently skips, since a caller that
+    asked for images wants to know why one is missing."""
+    if not _image_server_ready():
         raise RuntimeError(
-            "Image server not reachable at "
-            f"{FLUX_HEALTH_URL} (or not finished loading its model). Start it with:\n"
-            f"  {FLUX_START_HINT}"
+            f"Image server (ComfyUI) not reachable at {COMFY_URL}. Start it with:\n"
+            f"  {IMAGE_START_HINT}"
             "\nthen retry with --generate-images."
         )
-    payload = json.dumps(
-        {
-            "prompt": deck_cover_prompt(deck_title),
-            "output_path": str(output_path),
-            "width": 256,
-            "height": 256,
-            "num_inference_steps": 4,
-        }
-    ).encode("utf-8")
-    req = urllib.request.Request(
-        FLUX_GENERATE_URL, data=payload, headers={"Content-Type": "application/json"}, method="POST"
-    )
-    with urllib.request.urlopen(req, timeout=FLUX_TIMEOUT_SECONDS) as resp:  # nosec B310  # URL is a fixed constant / operator config, not user input
-        result = json.loads(resp.read().decode("utf-8"))
-    if not Path(result.get("output_path", output_path)).exists():
-        raise RuntimeError(f"Image server reported success but wrote no file for deck '{deck_title}'")
+    with tempfile.TemporaryDirectory() as tmp:
+        jobs_file = Path(tmp) / "jobs.json"
+        jobs_file.write_text(json.dumps([{
+            "id": "cover", "prompt": deck_cover_prompt(deck_title), "output_path": str(output_path),
+            "style": "clipart", "raw": True, "width": 256, "height": 256,
+        }]), encoding="utf-8")
+        try:
+            run = subprocess.run([sys.executable, str(IMAGE_BATCH_SCRIPT), str(jobs_file), "--server", COMFY_URL],
+                                 timeout=IMAGE_TIMEOUT_SECONDS, capture_output=True, text=True)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise RuntimeError(f"Image generation could not run for deck '{deck_title}': {exc}") from exc
+    if run.returncode != 0 or not output_path.exists():
+        raise RuntimeError(f"Image generation failed for deck '{deck_title}': {(run.stderr or run.stdout).strip()[-400:]}")
 
 
 def cover_filename(deck: str, taken: set[str]) -> str:
@@ -341,7 +342,7 @@ def cover_filename(deck: str, taken: set[str]) -> str:
 
 def generate_deck_covers(decks: list[str], images_dir: Path) -> dict[str, str]:
     """Generates one deck-cover image per deck, one at a time (never
-    concurrently — see this module's FLUX_* constants), skipping any deck
+    concurrently — one GPU), skipping any deck
     whose image file already exists so re-running a partially-completed
     generation doesn't burn 1-2 minutes per deck redoing finished work."""
     images_dir.mkdir(parents=True, exist_ok=True)
@@ -795,7 +796,7 @@ def generate(
     units = build_units_csv(rows)
     if generate_images:
         deck_titles = [unit["title"] for unit in units]
-        print(f"Generating {len(deck_titles)} deck cover image(s) via the local FLUX server...")
+        print(f"Generating {len(deck_titles)} deck cover image(s) via the local image server...")
         images = generate_deck_covers(deck_titles, source_dir / "images")
         for unit in units:
             unit["image"] = images.get(unit["title"], "")
@@ -836,10 +837,10 @@ def main() -> None:
         "--generate-images",
         action="store_true",
         help=(
-            "Generate one 256x256 deck-cover image per unit via the local FLUX "
+            "Generate one 256x256 deck-cover image per unit via the local FLUX.2 klein "
             "image server (see the generate-image skill) and write source/images/. "
-            "Off by default: needs that server running locally and takes ~1-2 "
-            "minutes per deck. Re-running with this flag skips any deck whose "
+            "Off by default: needs that server running locally and takes ~10-20 "
+            "seconds per deck. Re-running with this flag skips any deck whose "
             "image file already exists."
         ),
     )

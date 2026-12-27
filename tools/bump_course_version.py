@@ -137,11 +137,12 @@ def write_version(course: Path, version: str, note: str) -> None:
     meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
     csv_path = course / "source" / "meta.csv"
-    with csv_path.open(encoding="utf-8", newline="") as handle:
+    bom = csv_path.read_bytes().startswith(b"\xef\xbb\xbf")  # keep an Excel-style BOM if the file had one
+    with csv_path.open(encoding="utf-8-sig", newline="") as handle:
         rows = list(csv.DictReader(handle))
         fields = list(rows[0].keys())
     rows[0]["version"] = version
-    with csv_path.open("w", encoding="utf-8", newline="") as handle:
+    with csv_path.open("w", encoding="utf-8-sig" if bom else "utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)

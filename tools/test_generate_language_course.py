@@ -8,6 +8,7 @@ import random
 import re
 import sys
 import tempfile
+import types
 import unittest
 import urllib.error
 from pathlib import Path
@@ -383,33 +384,16 @@ class GeneratorSafetyTest(unittest.TestCase):
                     read_vocab(vocab)
 
     def test_server_down_message_has_no_machine_specific_path(self):
-        with patch("generate_language_course.urllib.request.urlopen", side_effect=urllib.error.URLError("refused")):
+        with patch("generate_language_course._image_server_ready", return_value=False):
             with tempfile.TemporaryDirectory() as tmp:
                 with self.assertRaises(RuntimeError) as ctx:
                     generate_deck_cover("Greetings", Path(tmp) / "deck1.png")
         self.assertNotIn("D:\\", str(ctx.exception))
 
 
-class FakeResponse:
-    """Minimal stand-in for the object urllib.request.urlopen() returns —
-    just enough to support `with urlopen(...) as resp: resp.read()`."""
-
-    def __init__(self, payload: dict):
-        self._body = json.dumps(payload).encode("utf-8")
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *exc):
-        return False
-
-    def read(self):
-        return self._body
-
-
 class DeckCoverImageGenerationTest(unittest.TestCase):
-    """--generate-images support. Never hits the real FLUX server (slow,
-    needs a local GPU service running) — urllib.request.urlopen is mocked
+    """--generate-images support. Never hits the real image server (slow,
+    needs a local GPU service running) — the server check and the batch run are mocked
     throughout, matching a real server's request/response shape."""
 
     def test_deck_cover_prompt_names_the_deck_and_asks_for_no_text(self):
@@ -424,51 +408,56 @@ class DeckCoverImageGenerationTest(unittest.TestCase):
         self.assertNotIn('"At the Airport"', prompt)
 
     def test_generate_deck_cover_raises_an_actionable_error_when_server_is_down(self):
-        with patch("generate_language_course.urllib.request.urlopen", side_effect=urllib.error.URLError("refused")):
+        with patch("generate_language_course._image_server_ready", return_value=False):
             with tempfile.TemporaryDirectory() as tmp:
                 with self.assertRaises(RuntimeError) as ctx:
                     generate_deck_cover("Greetings", Path(tmp) / "deck1.png")
-                self.assertIn("start_servers.ps1", str(ctx.exception))
+                self.assertIn("ComfyUI", str(ctx.exception))
+
+    @staticmethod
+    def fake_batch(generated_for):
+        """Stand-in for subprocess.run of the generate-image batch script: reads the jobs file
+        it was given and writes the output file, like the real script does."""
+        def run(cmd, **kwargs):
+            job = json.loads(Path(cmd[2]).read_text(encoding="utf-8"))[0]
+            generated_for.append(job)
+            Path(job["output_path"]).write_bytes(b"fake-png-bytes")
+            return types.SimpleNamespace(returncode=0, stdout="", stderr="")
+        return run
 
     def test_generate_deck_cover_writes_the_file_when_server_is_healthy(self):
         with tempfile.TemporaryDirectory() as tmp:
             output_path = Path(tmp) / "deck1.png"
-
-            def fake_urlopen(req, timeout=None):
-                url = req if isinstance(req, str) else req.full_url
-                if "health" in url:
-                    return FakeResponse({"status": "ok", "model_loaded": True})
-                # Simulate the real server actually writing the file.
-                output_path.write_bytes(b"fake-png-bytes")
-                return FakeResponse({"output_path": str(output_path), "width": 256, "height": 256})
-
-            with patch("generate_language_course.urllib.request.urlopen", side_effect=fake_urlopen):
+            jobs: list[dict] = []
+            with patch("generate_language_course._image_server_ready", return_value=True), \
+                 patch("generate_language_course.subprocess.run", side_effect=self.fake_batch(jobs)):
                 generate_deck_cover("Greetings", output_path)
             self.assertTrue(output_path.exists())
+            self.assertEqual((jobs[0]["style"], jobs[0]["width"], jobs[0]["height"]), ("clipart", 256, 256))
+
+    def test_generate_deck_cover_reports_a_failed_job(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            failed = types.SimpleNamespace(returncode=1, stdout="", stderr="job failed: out of memory")
+            with patch("generate_language_course._image_server_ready", return_value=True), \
+                 patch("generate_language_course.subprocess.run", return_value=failed):
+                with self.assertRaises(RuntimeError) as ctx:
+                    generate_deck_cover("Greetings", Path(tmp) / "deck1.png")
+            self.assertIn("out of memory", str(ctx.exception))
 
     def test_generate_deck_covers_skips_decks_whose_image_already_exists(self):
         with tempfile.TemporaryDirectory() as tmp:
             images_dir = Path(tmp)
             (images_dir / "greetings.png").write_bytes(b"already-there")
-            generated_for: list[str] = []
-
-            def fake_urlopen(req, timeout=None):
-                url = req if isinstance(req, str) else req.full_url
-                if "health" in url:
-                    return FakeResponse({"status": "ok", "model_loaded": True})
-                body = json.loads(req.data.decode("utf-8"))
-                generated_for.append(body["prompt"])
-                Path(body["output_path"]).write_bytes(b"fake-png-bytes")
-                return FakeResponse({"output_path": body["output_path"]})
-
-            with patch("generate_language_course.urllib.request.urlopen", side_effect=fake_urlopen):
+            jobs: list[dict] = []
+            with patch("generate_language_course._image_server_ready", return_value=True), \
+                 patch("generate_language_course.subprocess.run", side_effect=self.fake_batch(jobs)):
                 result = generate_deck_covers(["Greetings", "Numbers"], images_dir)
 
             self.assertEqual(result, {"Greetings": "greetings.png", "Numbers": "numbers.png"})
             # Only "Numbers" actually triggered a generate call — "Greetings"
             # already had a file on disk.
-            self.assertEqual(len(generated_for), 1)
-            self.assertIn("numbers", generated_for[0].lower())
+            self.assertEqual(len(jobs), 1)
+            self.assertIn("numbers", jobs[0]["prompt"].lower())
             self.assertTrue((images_dir / "numbers.png").exists())
 
     def test_a_cover_stays_with_its_deck_when_decks_are_inserted_or_reordered(self):

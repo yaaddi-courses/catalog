@@ -35,6 +35,7 @@ jobs:
         run: |
           git clone --depth=1 https://github.com/yaaddi-courses/python-basics.git python-basics
           git clone --depth=1 https://github.com/yaaddi-courses/canadian-citizenship.git canadian-citizenship
+          git clone --depth=1 https://github.com/yaaddi-courses/general-knowledge.git general-knowledge
 
       - name: Tests
         run: python -m pytest tools -q
