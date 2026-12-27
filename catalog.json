@@ -26,7 +26,7 @@
     "file": "ai-model-optimization.zip",
     "id": "e87e69818348",
     "image": "cover.png",
-    "version": "1.2.4",
+    "version": "1.2.5",
     "tags": [
       "ai",
       "machine-learning",
@@ -37,7 +37,7 @@
     ],
     "yaaddiFile": "ai-model-optimization.yaaddi",
     "deckCount": 32,
-    "updated": "2026-12-25"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/concurrency-in-python",
@@ -47,7 +47,7 @@
     "file": "concurrency-in-python.zip",
     "id": "bc6e15fab0b0",
     "image": "cover.png",
-    "version": "1.3.0",
+    "version": "1.3.1",
     "tags": [
       "python",
       "concurrency",
@@ -57,7 +57,7 @@
     ],
     "yaaddiFile": "concurrency-in-python.yaaddi",
     "deckCount": 85,
-    "updated": "2026-12-25"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/day-trading-plan",
@@ -105,7 +105,7 @@
     "file": "effective-vibecoding.zip",
     "id": "241d8884a6f3",
     "image": "cover.png",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "tags": [
       "ai",
       "programming",
@@ -114,7 +114,7 @@
     ],
     "yaaddiFile": "effective-vibecoding.yaaddi",
     "deckCount": 28,
-    "updated": "2026-12-25"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/emotional-intelligence",
@@ -124,7 +124,7 @@
     "file": "emotional-intelligence.zip",
     "id": "d29883f5a134",
     "image": "cover.png",
-    "version": "1.1.6",
+    "version": "1.2.0",
     "tags": [
       "emotional-intelligence",
       "self-improvement",
@@ -133,7 +133,7 @@
     ],
     "yaaddiFile": "emotional-intelligence.yaaddi",
     "deckCount": 41,
-    "updated": "2026-12-26"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/english-for-farsi-speakers",
@@ -143,7 +143,7 @@
     "file": "english-for-farsi-speakers.zip",
     "id": "fe65dde5e532",
     "image": "cover.png",
-    "version": "1.5.3",
+    "version": "1.5.4",
     "tags": [
       "english",
       "language-learning",
@@ -159,7 +159,7 @@
     },
     "yaaddiFile": "english-for-farsi-speakers.yaaddi",
     "deckCount": 26,
-    "updated": "2026-12-25"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/english-idioms",
@@ -169,7 +169,7 @@
     "file": "english-idioms.yaaddi",
     "id": "a4d8e2c61f93",
     "image": "cover.png",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "tags": [
       "english",
       "idioms",
@@ -181,7 +181,7 @@
     ],
     "yaaddiFile": "english-idioms.yaaddi",
     "deckCount": 14,
-    "updated": "2026-12-26"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/excel",
@@ -191,7 +191,7 @@
     "file": "excel.yaaddi",
     "id": "4a9e2c81b703",
     "image": "cover.png",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "tags": [
       "excel",
       "spreadsheets",
@@ -200,7 +200,7 @@
       "beginner"
     ],
     "yaaddiFile": "excel.yaaddi",
-    "updated": "2026-12-26"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/first-english-words",
@@ -210,7 +210,7 @@
     "file": "first-english-words.yaaddi",
     "id": "4e2af46123c3",
     "image": "cover.png",
-    "version": "0.2.1",
+    "version": "0.2.2",
     "tags": [
       "english",
       "beginner",
@@ -225,7 +225,7 @@
       "fa": "اولین واژه‌های انگلیسی خود را با تصویر و صدا یاد بگیرید. لازم نیست چیزی بخوانید: فقط گوش کنید، نگاه کنید و کلیک کنید."
     },
     "yaaddiFile": "first-english-words.yaaddi",
-    "updated": "2026-12-25"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/fix-common-english-mistakes",
@@ -235,7 +235,7 @@
     "file": "fix-common-english-mistakes.zip",
     "id": "c7a2e9d41b58",
     "image": "cover.png",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "tags": [
       "english",
       "grammar",
@@ -244,7 +244,7 @@
     ],
     "yaaddiFile": "fix-common-english-mistakes.yaaddi",
     "deckCount": 20,
-    "updated": "2026-12-25"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/general-knowledge",
@@ -254,7 +254,7 @@
     "file": "general-knowledge.yaaddi",
     "id": "ab0c3b14359b",
     "image": "cover.png",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "tags": [
       "general-knowledge",
       "trivia",
@@ -264,7 +264,7 @@
       "pictures"
     ],
     "yaaddiFile": "general-knowledge.yaaddi",
-    "updated": "2026-12-26"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/git",
@@ -274,7 +274,7 @@
     "file": "git.zip",
     "id": "558d49ba4cfe",
     "image": "cover.png",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "tags": [
       "git",
       "version-control",
@@ -283,7 +283,7 @@
     ],
     "yaaddiFile": "git.yaaddi",
     "deckCount": 40,
-    "updated": "2026-12-25"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/harness",
@@ -293,7 +293,7 @@
     "file": "harness.zip",
     "id": "dba791593bf6",
     "image": "cover.png",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "tags": [
       "cicd",
       "harness",
@@ -303,7 +303,7 @@
     ],
     "yaaddiFile": "harness.yaaddi",
     "deckCount": 35,
-    "updated": "2026-12-26"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/job-interview-skills",
@@ -334,7 +334,7 @@
     "file": "kubernetes-fundamentals.zip",
     "id": "4c931d3144a0",
     "image": "cover.png",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "tags": [
       "kubernetes",
       "devops",
@@ -343,7 +343,7 @@
     ],
     "yaaddiFile": "kubernetes-fundamentals.yaaddi",
     "deckCount": 42,
-    "updated": "2026-12-25"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/managing-software-projects",
@@ -392,7 +392,7 @@
     "file": "ontario-g1-drivers-licence.zip",
     "id": "e1c07b93a5f2",
     "image": "cover.png",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "tags": [
       "canada",
       "ontario",
@@ -404,7 +404,7 @@
     ],
     "yaaddiFile": "ontario-g1-drivers-licence.yaaddi",
     "deckCount": 20,
-    "updated": "2026-12-26"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/opentelemetry",
@@ -472,7 +472,7 @@
     "file": "scam-tashkhis-farsi.zip",
     "id": "bda3b4eb02ab",
     "image": "cover.png",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "tags": [
       "scam-awareness",
       "fraud-prevention",
@@ -489,7 +489,7 @@
     },
     "yaaddiFile": "scam-tashkhis-farsi.yaaddi",
     "deckCount": 23,
-    "updated": "2026-12-26"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/sdlc",
@@ -499,7 +499,7 @@
     "file": "sdlc.zip",
     "id": "530976d2fe64",
     "image": "cover.png",
-    "version": "1.3.0",
+    "version": "1.3.1",
     "tags": [
       "sdlc",
       "software-engineering",
@@ -508,7 +508,7 @@
     ],
     "yaaddiFile": "sdlc.yaaddi",
     "deckCount": 35,
-    "updated": "2026-12-25"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/small-business-marketing",
@@ -518,7 +518,7 @@
     "file": "small-business-marketing.yaaddi",
     "id": "7c4e19a2b6d3",
     "image": "cover.png",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "tags": [
       "marketing",
       "small-business",
@@ -528,7 +528,7 @@
     ],
     "yaaddiFile": "small-business-marketing.yaaddi",
     "deckCount": 30,
-    "updated": "2026-12-26"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/soft-skills-at-work",
@@ -559,7 +559,7 @@
     "file": "software-architecture.zip",
     "id": "bf45793f1b9c",
     "image": "cover.png",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "tags": [
       "software-architecture",
       "system-design",
@@ -568,7 +568,7 @@
     ],
     "yaaddiFile": "software-architecture.yaaddi",
     "deckCount": 41,
-    "updated": "2026-12-25"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/sql",
@@ -578,7 +578,7 @@
     "file": "sql.yaaddi",
     "id": "9c3f7a14d820",
     "image": "cover.png",
-    "version": "0.1.2",
+    "version": "0.2.0",
     "tags": [
       "sql",
       "databases",
@@ -587,7 +587,7 @@
       "beginner"
     ],
     "yaaddiFile": "sql.yaaddi",
-    "updated": "2026-12-26"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/testing-in-software-engineering",
@@ -597,7 +597,7 @@
     "file": "testing-in-software-engineering.zip",
     "id": "eba617a0e3bf",
     "image": "cover.png",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "tags": [
       "testing",
       "software-engineering",
@@ -606,7 +606,7 @@
     ],
     "yaaddiFile": "testing-in-software-engineering.yaaddi",
     "deckCount": 33,
-    "updated": "2026-12-25"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/testing-with-pytest",
@@ -616,7 +616,7 @@
     "file": "testing-with-pytest.zip",
     "id": "7244ef316a80",
     "image": "cover.png",
-    "version": "1.3.1",
+    "version": "1.3.2",
     "tags": [
       "pytest",
       "python",
@@ -626,7 +626,7 @@
     ],
     "yaaddiFile": "testing-with-pytest.yaaddi",
     "deckCount": 24,
-    "updated": "2026-12-26"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/us-citizenship-civics-test",
@@ -657,7 +657,7 @@
     "file": "wilderness-survival.yaaddi",
     "id": "7e4b2c91a638",
     "image": "cover.png",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "tags": [
       "survival",
       "wilderness",
@@ -666,7 +666,7 @@
       "navigation"
     ],
     "yaaddiFile": "wilderness-survival.yaaddi",
-    "updated": "2026-12-26"
+    "updated": "2026-12-27"
   },
   {
     "repo": "yaaddi-courses/world-geography",
@@ -676,7 +676,7 @@
     "file": "world-geography.zip",
     "id": "8b6c1f4d0a95",
     "image": "cover.png",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "tags": [
       "geography",
       "countries",
@@ -687,6 +687,6 @@
     ],
     "yaaddiFile": "world-geography.yaaddi",
     "deckCount": 23,
-    "updated": "2026-12-26"
+    "updated": "2026-12-27"
   }
 ]
