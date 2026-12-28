@@ -306,6 +306,27 @@
     "updated": "2026-12-27"
   },
   {
+    "repo": "yaaddi-courses/ielts-academic",
+    "branch": "main",
+    "title": "IELTS Academic Preparation",
+    "description": "Get ready for the IELTS Academic test: format and band scores, Listening and Reading question types, Writing Task 1 and Task 2, Speaking, and the academic words and grammar behind them. Independent study help, not affiliated with or…",
+    "file": "ielts-academic.yaaddi",
+    "id": "9a4e7c21f6b3",
+    "image": "cover.png",
+    "version": "1.0.0",
+    "tags": [
+      "ielts",
+      "english",
+      "exam",
+      "academic",
+      "study-abroad",
+      "intermediate"
+    ],
+    "yaaddiFile": "ielts-academic.yaaddi",
+    "deckCount": 28,
+    "updated": "2026-12-27"
+  },
+  {
     "repo": "yaaddi-courses/job-interview-skills",
     "branch": "main",
     "title": "Job Interview Skills",
