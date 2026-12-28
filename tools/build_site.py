@@ -67,6 +67,14 @@ INDEX_DESCRIPTION = (
 # Same id as the app's own store link (app repo: src/config/settings.ts).
 PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.yaaddi.app"
 APP_STORE_URL = "https://apps.apple.com/app/id6839473485"
+# Public identifiers that let a tapped /courses/ link open the app; an empty one publishes no file.
+APPLE_TEAM_ID = "67WK9N5WJ3"  # developer.apple.com > Membership details
+# Play Console > Deep links > courses.yaaddi.com lists every signing certificate in use (current and earlier).
+PLAY_SIGNING_SHA256 = [
+    "94:0D:96:BE:B8:C2:B5:CD:C2:EC:59:3D:B0:68:80:33:F9:4F:D8:75:17:DF:38:84:69:FA:DD:90:B2:52:AD:11",
+    "46:2C:68:EC:1C:A2:C7:11:02:A1:C8:E9:BB:37:BD:AE:CF:49:D4:7E:B6:1C:86:AD:DC:5E:3B:4A:F3:36:44:C1",
+    "2B:88:23:9C:B6:72:ED:F6:84:A9:F8:D3:CD:29:30:2D:D9:12:A5:93:A1:11:F0:6D:7F:ED:88:7D:BE:83:07:BF",
+]
 # Picture shown when a page without its own cover is shared (site_assets/img).
 SHARE_IMAGE = "assets/img/icon-512.png"
 GITHUB_REPO = "mohammad-reza-mahdiani/yaaddi"
@@ -881,6 +889,25 @@ def write_crawler_files(courses: list[dict], out_dir: Path) -> None:
     )
 
 
+def write_app_links(out_dir: Path) -> None:
+    """.well-known files; pages.yml must keep upload-pages-artifact@v3, newer versions drop dot folders."""
+    files = {
+        "assetlinks.json": PLAY_SIGNING_SHA256 and [{
+            "relation": ["delegate_permission/common.handle_all_urls"],
+            "target": {"namespace": "android_app", "package_name": "com.yaaddi.app",
+                       "sha256_cert_fingerprints": PLAY_SIGNING_SHA256},
+        }],
+        "apple-app-site-association": APPLE_TEAM_ID and {"applinks": {"details": [
+            {"appIDs": [f"{APPLE_TEAM_ID}.com.yaaddi.app"], "components": [{"/": "/courses/*"}]},
+        ]}},
+    }
+    for name, content in files.items():
+        if content:
+            path = out_dir / ".well-known" / name
+            path.parent.mkdir(exist_ok=True)
+            path.write_text(json.dumps(content), encoding="utf-8")
+
+
 def copy_assets(root: Path, out_dir: Path) -> None:
     assets_src = root / "tools" / "site_assets"
     assets_dst = out_dir / "assets"
@@ -974,6 +1001,7 @@ def main() -> None:
     render_privacy_page(out_dir)
     render_terms_page(out_dir)
     write_crawler_files(courses, out_dir)
+    write_app_links(out_dir)
 
     print(f"Built {len(courses)} course page(s) into {out_dir}")
 
