@@ -210,7 +210,7 @@
     "file": "first-english-words.yaaddi",
     "id": "4e2af46123c3",
     "image": "cover.png",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "tags": [
       "english",
       "beginner",
@@ -225,7 +225,7 @@
       "fa": "اولین واژه‌های انگلیسی خود را با تصویر و صدا یاد بگیرید. لازم نیست چیزی بخوانید: فقط گوش کنید، نگاه کنید و کلیک کنید."
     },
     "yaaddiFile": "first-english-words.yaaddi",
-    "updated": "2026-12-27"
+    "updated": "2027-01-01"
   },
   {
     "repo": "yaaddi-courses/fix-common-english-mistakes",
