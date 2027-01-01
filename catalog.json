@@ -650,6 +650,32 @@
     "updated": "2026-12-27"
   },
   {
+    "repo": "yaaddi-courses/travel-en-for-fa",
+    "branch": "main",
+    "title": "انگلیسی برای سفر",
+    "description": "مهم‌ترین واژه‌ها و جمله‌ها برای سفر، با صدا و تصویر.",
+    "file": "travel-en-for-fa.yaaddi",
+    "id": "8062934bd068",
+    "image": "airport_2.webp",
+    "version": "1.0.0",
+    "tags": [
+      "english",
+      "language-learning",
+      "travel",
+      "beginner"
+    ],
+    "language": "fa",
+    "titleTranslations": {
+      "en": "English for Travel (for Farsi speakers)"
+    },
+    "descriptionTranslations": {
+      "en": "The most useful English words and sentences for travel, with sound and pictures, for Farsi speakers."
+    },
+    "yaaddiFile": "travel-en-for-fa.yaaddi",
+    "deckCount": 154,
+    "updated": "2027-01-01"
+  },
+  {
     "repo": "yaaddi-courses/us-citizenship-civics-test",
     "branch": "main",
     "title": "US Citizenship Civics Test",
